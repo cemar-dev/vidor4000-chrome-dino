@@ -1,0 +1,83 @@
+
+name: Compile Chrome Dino FPGA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download and extract Quartus archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$RUNNER_TEMP/quartus"
+          cd "$RUNNER_TEMP/quartus"
+
+          BASE="https://github.com/cemar-dev/vidor4000-chrome-dino/releases/download/quartus-18.1/Quartus-lite-18.1.0.625-linux.7z"
+
+          for PART in 001 002 003 004; do
+            curl -fsSL --retry 3 "${BASE}.${PART}" \
+              -o "Quartus-linux.7z.${PART}"
+          done
+
+          7z x Quartus-linux.7z.001
+
+          tar -xf Quartus-lite-18.1.0.625-linux.tar \
+            components/QuartusLiteSetup-18.1.0.625-linux.run
+
+          chmod +x components/QuartusLiteSetup-18.1.0.625-linux.run
+
+      - name: Install Quartus Lite for Cyclone 10 LP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd "$RUNNER_TEMP/quartus"
+
+          INSTALLER="./components/QuartusLiteSetup-18.1.0.625-linux.run"
+          INSTALL_DIR="$RUNNER_TEMP/intelFPGA_lite/18.1"
+
+          "$INSTALLER" \
+            --mode unattended \
+            --unattendedmodeui none \
+            --accept_eula 1 \
+            --installdir "$INSTALL_DIR" \
+            --disable-components "quartus_help,arria_lite,cyclone,cyclonev,max,max10,quartus_update,modelsim_ase,modelsim_ae"
+
+          echo "QUARTUS_INSTALL_DIR=$INSTALL_DIR" >> "$GITHUB_ENV"
+
+      - name: Compile FPGA project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          QUARTUS="$QUARTUS_INSTALL_DIR/quartus/bin"
+          export PATH="$QUARTUS:$PATH"
+
+          quartus_sh --version
+
+          cd "$GITHUB_WORKSPACE"
+
+          quartus_sh --flow compile fpga/chrome_dino
+
+      - name: Upload FPGA output files
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-dino-fpga-build
+          path: |
+            fpga/output_files/*.sof
+            fpga/output_files/*.rbf
+          if-no-files-found: error
+          retention-days: 14
