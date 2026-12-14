@@ -1,5 +1,5 @@
 
-name: Quartus extraction test
+name: Quartus installer inspection
 
 on:
   workflow_dispatch:
@@ -8,45 +8,40 @@ permissions:
   contents: read
 
 jobs:
-  extract-quartus:
+  inspect:
     runs-on: ubuntu-22.04
     timeout-minutes: 120
 
     steps:
-      - name: Download Quartus release files
+      - name: Download and extract Quartus archive
         shell: bash
         run: |
           set -euo pipefail
-
           mkdir -p "$RUNNER_TEMP/quartus"
           cd "$RUNNER_TEMP/quartus"
 
           BASE="https://github.com/cemar-dev/vidor4000-chrome-dino/releases/download/quartus-18.1/Quartus-lite-18.1.0.625-linux.7z"
 
           for PART in 001 002 003 004; do
-            curl -fL --retry 3 \
-              "${BASE}.${PART}" \
-              -o "Quartus-lite-18.1.0.625-linux.7z.${PART}"
+            curl -fsSL --retry 3 "${BASE}.${PART}" \
+              -o "Quartus-linux.7z.${PART}"
           done
 
-      - name: Install extraction utility
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
+          7z x Quartus-linux.7z.001
 
-      - name: Extract Quartus archive
+      - name: Inspect installer archive
         shell: bash
         run: |
           set -euo pipefail
-
           cd "$RUNNER_TEMP/quartus"
 
-          7z x Quartus-lite-18.1.0.625-linux.7z.001
+          echo "CONTENUTO ARCHIVIO TAR:"
+          tar -tf Quartus-lite-18.1.0.625-linux.tar | head -100
 
-          echo "Estrazione completata."
-          echo "Contenuto estratto:"
-          du -sh .
-          find . -maxdepth 3 -type f | head -40
+          echo "SCRIPT DI INSTALLAZIONE:"
+          tar -tf Quartus-lite-18.1.0.625-linux.tar \
+            | grep -Ei '(^|/)(setup|install)[^/]*\.sh$' \
+            | head -30
 
-      - name: Check remaining disk space
-        run: df -h
+          echo "DIMENSIONE ARCHIVIO:"
+          ls -lh Quartus-lite-18.1.0.625-linux.tar
