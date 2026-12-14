@@ -1,5 +1,5 @@
 
-name: Quartus setup inspection
+name: Quartus installer options
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      - name: Download and extract archive
+      - name: Download and extract Quartus archive
         shell: bash
         run: |
           set -euo pipefail
@@ -23,19 +23,33 @@ jobs:
           BASE="https://github.com/cemar-dev/vidor4000-chrome-dino/releases/download/quartus-18.1/Quartus-lite-18.1.0.625-linux.7z"
 
           for PART in 001 002 003 004; do
-            curl -fsSL --retry 3 "${BASE}.${PART}" -o "Quartus-linux.7z.${PART}"
+            curl -fsSL --retry 3 "${BASE}.${PART}" \
+              -o "Quartus-linux.7z.${PART}"
           done
 
           7z x Quartus-linux.7z.001
 
-      - name: Inspect setup instructions
+      - name: Extract installer
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/quartus"
 
-          echo "===== SETUP.SH ====="
-          tar -xOf Quartus-lite-18.1.0.625-linux.tar setup.sh | sed -n '1,220p'
+          tar -xf Quartus-lite-18.1.0.625-linux.tar \
+            components/QuartusLiteSetup-18.1.0.625-linux.run
 
-          echo "===== README ====="
-          tar -xOf Quartus-lite-18.1.0.625-linux.tar readme.txt | sed -n '1,220p'
+          chmod +x components/QuartusLiteSetup-18.1.0.625-linux.run
+
+      - name: Inspect installer options
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/quartus"
+
+          INSTALLER="./components/QuartusLiteSetup-18.1.0.625-linux.run"
+
+          echo "===== VERSION ====="
+          "$INSTALLER" --version
+
+          echo "===== HELP ====="
+          "$INSTALLER" --help
