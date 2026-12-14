@@ -34,9 +34,12 @@ jobs:
           7z x Quartus-linux.7z.001
 
           tar -xf Quartus-lite-18.1.0.625-linux.tar \
-            components/QuartusLiteSetup-18.1.0.625-linux.run
+            components/QuartusLiteSetup-18.1.0.625-linux.run \
+            components/cyclone10lp-18.1.0.625.qdz
 
           chmod +x components/QuartusLiteSetup-18.1.0.625-linux.run
+
+          test -s components/cyclone10lp-18.1.0.625.qdz
 
       - name: Install Quartus Lite for Cyclone 10 LP
         shell: bash
@@ -57,6 +60,25 @@ jobs:
 
           echo "QUARTUS_INSTALL_DIR=$INSTALL_DIR" >> "$GITHUB_ENV"
 
+      - name: Verify Cyclone 10 LP device support
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          QUARTUS="$QUARTUS_INSTALL_DIR/quartus/bin"
+
+          test -x "$QUARTUS/quartus_sh"
+          test -x "$QUARTUS/quartus_map"
+
+          DEVICE_FILES=$(find "$QUARTUS_INSTALL_DIR" \
+            -iname '*10cl016*' -o -iname '*cyclone10lp*')
+
+          echo "$DEVICE_FILES"
+
+          test -n "$DEVICE_FILES"
+
+          "$QUARTUS/quartus_sh" --version
+
       - name: Compile FPGA project
         shell: bash
         run: |
@@ -64,8 +86,6 @@ jobs:
 
           QUARTUS="$QUARTUS_INSTALL_DIR/quartus/bin"
           export PATH="$QUARTUS:$PATH"
-
-          quartus_sh --version
 
           cd "$GITHUB_WORKSPACE"
 
