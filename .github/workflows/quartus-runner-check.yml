@@ -1,5 +1,5 @@
 
-name: Quartus installer options
+name: Install Quartus Lite 18.1
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  inspect:
+  install:
     runs-on: ubuntu-22.04
     timeout-minutes: 120
 
@@ -28,28 +28,46 @@ jobs:
           done
 
           7z x Quartus-linux.7z.001
-
-      - name: Extract installer
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP/quartus"
-
           tar -xf Quartus-lite-18.1.0.625-linux.tar \
             components/QuartusLiteSetup-18.1.0.625-linux.run
 
           chmod +x components/QuartusLiteSetup-18.1.0.625-linux.run
 
-      - name: Inspect installer options
+      - name: Install Quartus Lite for Cyclone 10 LP
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/quartus"
 
           INSTALLER="./components/QuartusLiteSetup-18.1.0.625-linux.run"
+          INSTALL_DIR="$RUNNER_TEMP/intelFPGA_lite/18.1"
 
-          echo "===== VERSION ====="
-          "$INSTALLER" --version
+          "$INSTALLER" \
+            --mode unattended \
+            --unattendedmodeui none \
+            --accept_eula 1 \
+            --installdir "$INSTALL_DIR" \
+            --disable-components "quartus_help,arria_lite,cyclone,cyclonev,max,max10,quartus_update,modelsim_ase,modelsim_ae"
 
-          echo "===== HELP ====="
-          "$INSTALLER" --help
+          echo "QUARTUS_INSTALL_DIR=$INSTALL_DIR" >> "$GITHUB_ENV"
+
+      - name: Verify Quartus installation
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          QUARTUS="$QUARTUS_INSTALL_DIR/quartus/bin"
+
+          test -x "$QUARTUS/quartus_sh"
+          test -x "$QUARTUS/quartus_map"
+
+          echo "===== QUARTUS SHELL ====="
+          "$QUARTUS/quartus_sh" --version
+
+          echo "===== QUARTUS MAP ====="
+          "$QUARTUS/quartus_map" --version
+
+          echo "===== DEVICE SUPPORT ====="
+          find "$QUARTUS_INSTALL_DIR" -iname '*cyclone10lp*' | head -30
+
+          echo "Quartus installation verification completed."
