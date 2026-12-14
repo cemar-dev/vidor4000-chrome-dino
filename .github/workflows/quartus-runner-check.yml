@@ -1,0 +1,47 @@
+
+name: Quartus runner check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-runner:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check available disk space
+        run: |
+          echo "Spazio disponibile sul runner:"
+          df -h
+
+      - name: Download Quartus release files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$RUNNER_TEMP/quartus"
+          cd "$RUNNER_TEMP/quartus"
+
+          BASE="https://github.com/cemar-dev/vidor4000-chrome-dino/releases/download/quartus-18.1/Quartus-lite-18.1.0.625-linux.7z"
+
+          for PART in 001 002 003 004; do
+            echo "Download parte $PART..."
+            curl -fL --retry 3 \
+              "${BASE}.${PART}" \
+              -o "Quartus-lite-18.1.0.625-linux.7z.${PART}"
+          done
+
+          echo "File scaricati:"
+          ls -lh
+
+      - name: Verify downloaded files
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/quartus"
+          sha256sum *.7z.* 
+          echo "Spazio residuo:"
+          df -h
