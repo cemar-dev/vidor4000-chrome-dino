@@ -1,0 +1,5 @@
+
+QUARTUS_VERSION = "18.1"
+DATE = "08:00:00  December 14, 2026"
+
+PROJECT_REVISION = "chrome_dino"
