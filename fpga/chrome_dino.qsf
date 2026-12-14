@@ -16,6 +16,8 @@ set_global_assignment -name GENERATE_HEX_FILE OFF
 
 set_global_assignment -name SYSTEMVERILOG_FILE chrome_dino_top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE tmds_encoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE video_timing.sv
+
 set_global_assignment -name SDC_FILE chrome_dino.sdc
 
 # CLOCK E RESET
