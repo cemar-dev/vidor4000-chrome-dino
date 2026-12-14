@@ -1,0 +1,18 @@
+
+set_global_assignment -name FAMILY "Cyclone 10 LP"
+set_global_assignment -name DEVICE 10CL016YU256C8G
+
+set_global_assignment -name TOP_LEVEL_ENTITY chrome_dino_top
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION 18.1
+set_global_assignment -name LAST_QUARTUS_VERSION 18.1
+
+set_global_assignment -name VERILOG_INPUT_VERSION SYSTEMVERILOG_2005
+
+set_global_assignment -name OPTIMIZATION_MODE "AGGRESSIVE PERFORMANCE"
+
+set_global_assignment -name GENERATE_RBF_FILE ON
+set_global_assignment -name GENERATE_HEX_FILE OFF
+
+set_global_assignment -name SYSTEMVERILOG_FILE chrome_dino_top.sv
