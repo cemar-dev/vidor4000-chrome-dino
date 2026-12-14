@@ -12,22 +12,18 @@ module chrome_dino_top (
 );
 
     wire pixel_clk;
-    wire serial_clk;
-    wire load_enable;
     wire pll_locked;
 
-    // Generazione dei clock video
+    // Generazione del pixel clock a 25.2 MHz
     video_pll video_pll_inst (
-        .refclk      (iCLK),
-        .reset_n     (iRESETn),
-        .pixel_clk   (pixel_clk),
-        .serial_clk  (serial_clk),
-        .load_enable (load_enable),
-        .pll_locked  (pll_locked)
+        .refclk    (iCLK),
+        .reset_n   (iRESETn),
+        .pixel_clk (pixel_clk),
+        .pll_locked(pll_locked)
     );
 
-    // Per questa fase verifichiamo il clock HDMI.
-    // I dati TMDS verranno collegati successivamente.
+    // Uscita clock HDMI di test.
+    // La trasmissione TMDS verrà implementata successivamente.
     assign oHDMI_CLK = pixel_clk;
     assign oHDMI_TX  = 3'b000;
 
