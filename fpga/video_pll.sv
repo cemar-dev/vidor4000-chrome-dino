@@ -14,12 +14,12 @@ module video_pll (
         .operation_mode("NORMAL"),
         .pll_type("AUTO"),
         .compensate_clock("CLK0"),
-        .inclk0_input_frequency(20833),
+        .inclk0_input_frequency(41667),
 
-        // Pixel clock: 25.2 MHz
-        // 48 MHz * 21 / 40 = 25.2 MHz
+        // Clock di ingresso: 24 MHz
+        // Clock pixel HDMI: 25,2 MHz
         .clk0_multiply_by(21),
-        .clk0_divide_by(40),
+        .clk0_divide_by(20),
         .clk0_duty_cycle(50),
 
         .lpm_type("altpll")
