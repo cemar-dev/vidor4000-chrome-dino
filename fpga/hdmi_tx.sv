@@ -84,7 +84,7 @@ module hdmi_tx (
         reverse10(tmds_red);
 
     // Clock HDMI: cinque bit alti e cinque bassi
-    assign serializer_input[39:30] = 10'b1111100000;
+    assign serializer_input[39:30] = 10'b0000011111;
 
     altlvds_tx #(
         .common_rx_tx_pll("ON"),
