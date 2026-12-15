@@ -9,50 +9,62 @@ module video_pattern (
     output logic [7:0] blue
 );
 
+    logic [4:0] sprite_x;
+    logic [4:0] sprite_y;
+    logic [21:0] sprite_row;
     logic dino_pixel;
     logic dino_eye;
 
     always_comb begin
+        sprite_x = 0;
+        sprite_y = 0;
+        sprite_row = 22'b0;
+        dino_pixel = 0;
+        dino_eye = 0;
 
-        // Sagoma del dinosauro
-        dino_pixel = 1'b0;
-        dino_eye   = 1'b0;
+        // Sprite 22 x 24, ingrandito 2x
+        if (pixel_x >= 90 && pixel_x < 134 &&
+            pixel_y >= 312 && pixel_y < 360) begin
 
-        // Corpo
-        if (pixel_x >= 100 && pixel_x <= 119 &&
-            pixel_y >= 327 && pixel_y <= 346)
-            dino_pixel = 1'b1;
+            sprite_x = (pixel_x - 90) >> 1;
+            sprite_y = (pixel_y - 312) >> 1;
 
-        // Testa e collo
-        if (pixel_x >= 112 && pixel_x <= 124 &&
-            pixel_y >= 316 && pixel_y <= 332)
-            dino_pixel = 1'b1;
+            case (sprite_y)
+                5'd0:  sprite_row = 22'b0000000000111111110000;
+                5'd1:  sprite_row = 22'b0000000001111111110000;
+                5'd2:  sprite_row = 22'b0000000001111111110000;
+                5'd3:  sprite_row = 22'b0000000001111111110000;
+                5'd4:  sprite_row = 22'b0000000001111111111000;
+                5'd5:  sprite_row = 22'b0000000001111111111100;
+                5'd6:  sprite_row = 22'b0000000001111111111100;
+                5'd7:  sprite_row = 22'b0000000001111111111100;
+                5'd8:  sprite_row = 22'b0000000001111111111000;
+                5'd9:  sprite_row = 22'b0000000111111111111000;
+                5'd10: sprite_row = 22'b0000011111111111111000;
+                5'd11: sprite_row = 22'b0001111111111111111000;
+                5'd12: sprite_row = 22'b0111111111111111110000;
+                5'd13: sprite_row = 22'b1111111111111111100000;
+                5'd14: sprite_row = 22'b1111000111111111111000;
+                5'd15: sprite_row = 22'b1110000011111111111000;
+                5'd16: sprite_row = 22'b1100000011111111111000;
+                5'd17: sprite_row = 22'b1100000011111111111000;
+                5'd18: sprite_row = 22'b1000000011111111110000;
+                5'd19: sprite_row = 22'b1000000011111111110000;
+                5'd20: sprite_row = 22'b0000000011000011000000;
+                5'd21: sprite_row = 22'b0000000011000011000000;
+                5'd22: sprite_row = 22'b0000000011000011000000;
+                5'd23: sprite_row = 22'b0000000011000011000000;
+                default: sprite_row = 22'b0;
+            endcase
 
-        // Muso
-        if (pixel_x >= 121 && pixel_x <= 130 &&
-            pixel_y >= 320 && pixel_y <= 326)
-            dino_pixel = 1'b1;
+            dino_pixel = sprite_row[21 - sprite_x];
 
-        // Coda
-        if (pixel_x >= 91 && pixel_x <= 102 &&
-            pixel_y >= 332 && pixel_y <= 337)
-            dino_pixel = 1'b1;
+            // Occhio
+            if (sprite_x == 17 && sprite_y == 5)
+                dino_eye = 1'b1;
+        end
 
-        // Gamba posteriore
-        if (pixel_x >= 102 && pixel_x <= 107 &&
-            pixel_y >= 345 && pixel_y <= 359)
-            dino_pixel = 1'b1;
-
-        // Gamba anteriore
-        if (pixel_x >= 115 && pixel_x <= 121 &&
-            pixel_y >= 345 && pixel_y <= 359)
-            dino_pixel = 1'b1;
-
-        // Occhio
-        if (pixel_x == 121 && pixel_y == 319)
-            dino_eye = 1'b1;
-
-        // Sfondo bianco
+        // Sfondo
         red   = 8'hFF;
         green = 8'hFF;
         blue  = 8'hFF;
