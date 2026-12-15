@@ -22,7 +22,7 @@ module video_pattern (
         dino_pixel = 0;
         dino_eye = 0;
 
-        // Sprite 22 x 24, ingrandito 2x
+        // Sprite T-Rex 22 x 24, ingrandimento 2x
         if (pixel_x >= 90 && pixel_x < 134 &&
             pixel_y >= 312 && pixel_y < 360) begin
 
@@ -30,41 +30,41 @@ module video_pattern (
             sprite_y = (pixel_y - 312) >> 1;
 
             case (sprite_y)
-                5'd0:  sprite_row = 22'b0000000000111111110000;
-                5'd1:  sprite_row = 22'b0000000001111111110000;
-                5'd2:  sprite_row = 22'b0000000001111111110000;
-                5'd3:  sprite_row = 22'b0000000001111111110000;
-                5'd4:  sprite_row = 22'b0000000001111111111000;
-                5'd5:  sprite_row = 22'b0000000001111111111100;
-                5'd6:  sprite_row = 22'b0000000001111111111100;
-                5'd7:  sprite_row = 22'b0000000001111111111100;
-                5'd8:  sprite_row = 22'b0000000001111111111000;
-                5'd9:  sprite_row = 22'b0000000111111111111000;
-                5'd10: sprite_row = 22'b0000011111111111111000;
-                5'd11: sprite_row = 22'b0001111111111111111000;
-                5'd12: sprite_row = 22'b0111111111111111110000;
-                5'd13: sprite_row = 22'b1111111111111111100000;
-                5'd14: sprite_row = 22'b1111000111111111111000;
-                5'd15: sprite_row = 22'b1110000011111111111000;
-                5'd16: sprite_row = 22'b1100000011111111111000;
-                5'd17: sprite_row = 22'b1100000011111111111000;
-                5'd18: sprite_row = 22'b1000000011111111110000;
-                5'd19: sprite_row = 22'b1000000011111111110000;
-                5'd20: sprite_row = 22'b0000000011000011000000;
-                5'd21: sprite_row = 22'b0000000011000011000000;
-                5'd22: sprite_row = 22'b0000000011000011000000;
-                5'd23: sprite_row = 22'b0000000011000011000000;
+                5'd0:  sprite_row = 22'b0000000000000000000000;
+                5'd1:  sprite_row = 22'b0000000000001111111000;
+                5'd2:  sprite_row = 22'b0000000000001111111000;
+                5'd3:  sprite_row = 22'b0000000000001111110111;
+                5'd4:  sprite_row = 22'b0000000000001111111111;
+                5'd5:  sprite_row = 22'b0000000000001111111111;
+                5'd6:  sprite_row = 22'b0000000000001111111111;
+                5'd7:  sprite_row = 22'b0000000000011111111000;
+                5'd8:  sprite_row = 22'b0000000000011111111000;
+                5'd9:  sprite_row = 22'b0000000000011111100000;
+                5'd10: sprite_row = 22'b0000000000011111100000;
+                5'd11: sprite_row = 22'b0000000111111111100000;
+                5'd12: sprite_row = 22'b0000000111111111100000;
+                5'd13: sprite_row = 22'b0000000111111111111000;
+                5'd14: sprite_row = 22'b0000111111111111111000;
+                5'd15: sprite_row = 22'b0011111111111111100000;
+                5'd16: sprite_row = 22'b1111111111111111100000;
+                5'd17: sprite_row = 22'b0011111111111111100000;
+                5'd18: sprite_row = 22'b0000111111111111100000;
+                5'd19: sprite_row = 22'b0000000111111111100000;
+                5'd20: sprite_row = 22'b0000000011100111000000;
+                5'd21: sprite_row = 22'b0000000011100111000000;
+                5'd22: sprite_row = 22'b0000000011100111000000;
+                5'd23: sprite_row = 22'b0000000011100111000000;
                 default: sprite_row = 22'b0;
             endcase
 
             dino_pixel = sprite_row[21 - sprite_x];
 
             // Occhio
-            if (sprite_x == 17 && sprite_y == 5)
+            if (sprite_x == 18 && sprite_y == 3)
                 dino_eye = 1'b1;
         end
 
-        // Sfondo
+        // Sfondo bianco
         red   = 8'hFF;
         green = 8'hFF;
         blue  = 8'hFF;
@@ -78,14 +78,14 @@ module video_pattern (
                 blue  = 8'h53;
             end
 
-            // Dinosauro
+            // T-Rex
             if (dino_pixel) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
             end
 
-            // Occhio bianco
+            // Occhio
             if (dino_eye) begin
                 red   = 8'hFF;
                 green = 8'hFF;
