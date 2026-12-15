@@ -1,5 +1,5 @@
 
-name: Compile Chrome Dino FPGA
+name: Compile Chrome Dino for MKR VIDOR 4000
 
 on:
   workflow_dispatch:
@@ -10,11 +10,23 @@ permissions:
 jobs:
   compile:
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    timeout-minutes: 180
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Chrome Dino
         uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            p7zip-full \
+            patch \
+            dos2unix \
+            make \
+            gcc \
+            g++ \
+            zip
 
       - name: Download and extract Quartus archive
         shell: bash
@@ -38,10 +50,9 @@ jobs:
             components/cyclone10lp-18.1.0.625.qdz
 
           chmod +x components/QuartusLiteSetup-18.1.0.625-linux.run
-
           test -s components/cyclone10lp-18.1.0.625.qdz
 
-      - name: Install Quartus Lite for Cyclone 10 LP
+      - name: Install Quartus Lite and Nios II EDS
         shell: bash
         run: |
           set -euo pipefail
@@ -60,45 +71,109 @@ jobs:
 
           echo "QUARTUS_INSTALL_DIR=$INSTALL_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify Cyclone 10 LP device support
+          NIOS_SHELL=$(find "$INSTALL_DIR" \
+            -type f -name nios2_command_shell.sh -print -quit)
+
+          if [ -z "$NIOS_SHELL" ]; then
+            echo "Nios II command shell non trovato"
+            exit 1
+          fi
+
+          echo "NIOS2_COMMAND_SHELL=$NIOS_SHELL" >> "$GITHUB_ENV"
+
+      - name: Verify Quartus, device and Nios II tools
         shell: bash
         run: |
           set -euo pipefail
 
-          QUARTUS="$QUARTUS_INSTALL_DIR/quartus/bin"
+          export QUARTUS_ROOTDIR="$QUARTUS_INSTALL_DIR/quartus"
+          export PATH="$QUARTUS_ROOTDIR/bin:$PATH"
 
-          test -x "$QUARTUS/quartus_sh"
-          test -x "$QUARTUS/quartus_map"
+          source "$NIOS2_COMMAND_SHELL" --64bit
+
+          test -x "$QUARTUS_ROOTDIR/bin/quartus_sh"
+          test -x "$QUARTUS_ROOTDIR/bin/quartus_map"
 
           DEVICE_FILES=$(find "$QUARTUS_INSTALL_DIR" \
-            -iname '*10cl016*' -o -iname '*cyclone10lp*')
+            \( -iname '*10cl016*' -o -iname '*cyclone10lp*' \))
 
           echo "$DEVICE_FILES"
-
           test -n "$DEVICE_FILES"
 
-          "$QUARTUS/quartus_sh" --version
+          quartus_sh --version
 
-      - name: Compile FPGA project
+          command -v nios2-bsp
+          command -v nios2-app-generate-makefile
+          command -v nios2-elf-gcc
+          command -v elf2flash
+
+      - name: Prepare Vidor project
         shell: bash
         run: |
           set -euo pipefail
 
-          QUARTUS="$QUARTUS_INSTALL_DIR/quartus/bin"
-          export PATH="$QUARTUS:$PATH"
+          bash "$GITHUB_WORKSPACE/fpga/prepare_vidor_project.sh"
 
-          cd "$GITHUB_WORKSPACE"
+      - name: Apply official Vidor Quartus patches
+        shell: bash
+        run: |
+          set -euo pipefail
 
-          quartus_sh --flow compile fpga/chrome_dino
+          export QUARTUS_ROOTDIR="$QUARTUS_INSTALL_DIR/quartus"
+          export PATH="$QUARTUS_ROOTDIR/bin:$PATH"
 
-      - name: Upload FPGA output files
+          source "$NIOS2_COMMAND_SHELL" --64bit
+
+          cd "$RUNNER_TEMP/VidorBitstream/TOOLS/scripts"
+
+          bash apply_quartus_patches.sh
+
+      - name: Compile complete Vidor project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          export QUARTUS_ROOTDIR="$QUARTUS_INSTALL_DIR/quartus"
+          export PATH="$QUARTUS_ROOTDIR/bin:$PATH"
+
+          source "$NIOS2_COMMAND_SHELL" --64bit
+
+          TOOLS="$RUNNER_TEMP/VidorBitstream/TOOLS/scripts"
+          export PATH="$TOOLS:$PATH"
+
+          cd "$RUNNER_TEMP/VidorBitstream/projects/MKRVIDOR4000_template_mbox"
+
+          bash "$TOOLS/build_all.sh"
+
+          test -s build/output_files/app.ttf
+          test -s build/output_files/signature.h
+          test -s build/output_files/MKRVIDOR4000_template_mbox_lite.sof
+
+      - name: Prepare Arduino library and FPGA artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          VIDOR="$RUNNER_TEMP/VidorBitstream"
+          PROJECT="$VIDOR/projects/MKRVIDOR4000_template_mbox"
+          OUTPUT="$GITHUB_WORKSPACE/artifacts"
+
+          mkdir -p "$OUTPUT"
+
+          cp "$PROJECT/build/output_files/"*.sof "$OUTPUT/"
+          cp "$PROJECT/build/output_files/app.ttf" "$OUTPUT/"
+          cp "$PROJECT/build/output_files/signature.h" "$OUTPUT/"
+
+          cd "$VIDOR"
+
+          zip -qr "$OUTPUT/MKRVIDOR4000_template_mbox_Arduino_Library.zip" \
+            "distrib/MKRVIDOR4000_template_mbox"
+
+      - name: Upload Vidor build artifacts
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: chrome-dino-fpga-build
-          path: |
-            fpga/output_files/*.sof
-            fpga/output_files/*.rbf
-            fpga/output_files/*.ttf
+          name: chrome-dino-vidor-build
+          path: artifacts/*
           if-no-files-found: error
           retention-days: 14
