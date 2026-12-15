@@ -69,6 +69,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/tmds_encoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/video_timing.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/video_pattern.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/hdmi_tx.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/dino_game.sv
 EOF
 
 echo "Integrazione Vidor completata"
