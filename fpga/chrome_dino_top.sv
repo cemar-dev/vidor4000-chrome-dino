@@ -13,6 +13,10 @@ module chrome_dino_top (
 
     wire pixel_clk;
     wire pll_locked;
+
+    wire serializer_pixel_clk;
+    wire serializer_locked;
+
     wire video_reset;
 
     wire [9:0] pixel_x;
@@ -26,9 +30,7 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    wire serializer_locked;
-
-    // Generazione clock video
+    // Clock di riferimento a 25,2 MHz
     video_pll video_pll_inst (
         .refclk     (iCLK),
         .reset_n    (iRESETn),
@@ -36,11 +38,33 @@ module chrome_dino_top (
         .pll_locked (pll_locked)
     );
 
-    assign video_reset = ~iRESETn | ~pll_locked;
+    // Trasmettitore HDMI TMDS
+    hdmi_tx hdmi_tx_inst (
+        .pixel_clk           (pixel_clk),
+        .reset_n             (iRESETn & pll_locked),
+
+        .red                 (red),
+        .green               (green),
+        .blue                (blue),
+
+        .hsync               (hsync),
+        .vsync               (vsync),
+        .video_active        (video_active),
+
+        .serializer_locked   (serializer_locked),
+        .serializer_pixel_clk(serializer_pixel_clk),
+
+        .hdmi_data           (oHDMI_TX),
+        .hdmi_clk            (oHDMI_CLK)
+    );
+
+    // Il timing video attende il lock di entrambe le PLL
+    assign video_reset =
+        ~iRESETn | ~pll_locked | ~serializer_locked;
 
     // Timing video 640x480
     video_timing video_timing_inst (
-        .pixel_clk    (pixel_clk),
+        .pixel_clk    (serializer_pixel_clk),
         .reset        (video_reset),
         .pixel_x      (pixel_x),
         .pixel_y      (pixel_y),
@@ -57,24 +81,6 @@ module chrome_dino_top (
         .red          (red),
         .green        (green),
         .blue         (blue)
-    );
-
-    // Trasmettitore HDMI TMDS
-    hdmi_tx hdmi_tx_inst (
-        .pixel_clk         (pixel_clk),
-        .reset_n           (iRESETn & pll_locked),
-
-        .red               (red),
-        .green             (green),
-        .blue              (blue),
-
-        .hsync             (hsync),
-        .vsync             (vsync),
-        .video_active      (video_active),
-
-        .serializer_locked (serializer_locked),
-        .hdmi_data         (oHDMI_TX),
-        .hdmi_clk          (oHDMI_CLK)
     );
 
     // DDC non ancora implementato
