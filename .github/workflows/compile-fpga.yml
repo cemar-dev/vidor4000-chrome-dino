@@ -94,13 +94,13 @@ jobs:
           test -x "$QUARTUS_ROOT/bin/quartus_sh"
           test -x "$QUARTUS_ROOT/bin/quartus_map"
 
-          DEVICE_DIR="$QUARTUS_ROOT/../.."
+          DEVICE_FILES=$(find "$QUARTUS_INSTALL_DIR" \
+            \( -iname '*10cl016*' -o -iname '*cyclone10lp*' \) -print)
 
-          find "$QUARTUS_INSTALL_DIR" \
-            -iname '*10cl016*' \
-            -o -iname '*cyclone10lp*'
+          echo "$DEVICE_FILES"
+          test -n "$DEVICE_FILES"
 
-          echo "Quartus e shell Nios II individuati"
+          echo "Quartus, Cyclone 10 LP e shell Nios II individuati"
 
       - name: Prepare Vidor project
         shell: bash
