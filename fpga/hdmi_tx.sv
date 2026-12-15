@@ -12,6 +12,7 @@ module hdmi_tx (
     input  wire       video_active,
 
     output wire       serializer_locked,
+    output wire       serializer_pixel_clk,
     output wire [2:0] hdmi_data,
     output wire       hdmi_clk
 );
@@ -23,16 +24,18 @@ module hdmi_tx (
     wire [39:0] serializer_input;
     wire [3:0] serializer_output;
 
-    wire encoder_reset;
     wire [3:0] serializer_data_reset;
+    wire encoder_reset;
+    wire tx_coreclock;
 
-    assign serializer_data_reset = {4{encoder_reset}};
+    assign serializer_pixel_clk = tx_coreclock;
 
     assign encoder_reset = ~reset_n | ~serializer_locked;
+    assign serializer_data_reset = {4{encoder_reset}};
 
-    // Canale blu: contiene anche HSYNC e VSYNC
+    // Canale blu: HSYNC e VSYNC
     tmds_encoder encoder_blue (
-        .clk         (pixel_clk),
+        .clk         (tx_coreclock),
         .reset       (encoder_reset),
         .data_in     (blue),
         .data_enable (video_active),
@@ -43,7 +46,7 @@ module hdmi_tx (
 
     // Canale verde
     tmds_encoder encoder_green (
-        .clk         (pixel_clk),
+        .clk         (tx_coreclock),
         .reset       (encoder_reset),
         .data_in     (green),
         .data_enable (video_active),
@@ -54,7 +57,7 @@ module hdmi_tx (
 
     // Canale rosso
     tmds_encoder encoder_red (
-        .clk         (pixel_clk),
+        .clk         (tx_coreclock),
         .reset       (encoder_reset),
         .data_in     (red),
         .data_enable (video_active),
@@ -63,8 +66,6 @@ module hdmi_tx (
         .tmds_out    (tmds_red)
     );
 
-    // Il Cyclone 10 LP trasmette MSB per primo.
-    // HDMI richiede LSB per primo.
     function automatic [9:0] reverse10(input [9:0] value);
         integer i;
         begin
@@ -73,31 +74,29 @@ module hdmi_tx (
         end
     endfunction
 
-    // Canale 0: blu
     assign serializer_input[9:0] =
         reverse10(tmds_blue);
 
-    // Canale 1: verde
     assign serializer_input[19:10] =
         reverse10(tmds_green);
 
-    // Canale 2: rosso
     assign serializer_input[29:20] =
         reverse10(tmds_red);
 
-    // Canale 3: clock HDMI, 50% duty cycle
-    assign serializer_input[39:30] = 10'b0000011111;
+    // Clock HDMI: cinque bit alti e cinque bassi
+    assign serializer_input[39:30] = 10'b1111100000;
 
-    // Serializzatore LVDS Intel
     altlvds_tx #(
+        .common_rx_tx_pll("ON"),
         .deserialization_factor(10),
         .intended_device_family("Cyclone 10 LP"),
         .implement_in_les("ON"),
         .inclock_period(39683),
         .number_of_channels(4),
+        .outclock_resource("GLOBAL CLOCK"),
         .output_data_rate(252),
         .pll_self_reset_on_loss_lock("ON"),
-        .registered_input("TX_INCLOCK"),
+        .registered_input("TX_CORECLOCK"),
         .use_external_pll("OFF"),
         .lpm_type("altlvds_tx")
     ) serializer_inst (
@@ -110,17 +109,12 @@ module hdmi_tx (
         .tx_locked     (serializer_locked),
         .tx_out        (serializer_output),
         .tx_outclock   (),
-        .tx_coreclock  (),
+        .tx_coreclock  (tx_coreclock),
         .tx_pll_enable (1'b1),
         .tx_syncclock  (1'b0)
     );
 
-    assign hdmi_data = {
-        serializer_output[2],
-        serializer_output[1],
-        serializer_output[0]
-    };
-
-    assign hdmi_clk = serializer_output[3];
+    assign hdmi_data = serializer_output[2:0];
+    assign hdmi_clk  = serializer_output[3];
 
 endmodule
