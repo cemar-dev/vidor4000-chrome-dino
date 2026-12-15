@@ -32,9 +32,10 @@ module chrome_dino_top (
 
     // Motore di gioco
     wire signed [10:0] cactus_x;
+    wire signed [10:0] ptero_x;
+    wire ptero_wing;
     wire frame_tick;
 
-    // Clock HDMI
     video_pll video_pll_inst (
         .refclk     (iCLK),
         .reset_n    (iRESETn),
@@ -42,22 +43,17 @@ module chrome_dino_top (
         .pll_locked (pll_locked)
     );
 
-    // Trasmettitore HDMI
     hdmi_tx hdmi_tx_inst (
         .pixel_clk            (pixel_clk),
         .reset_n              (iRESETn & pll_locked),
-
         .red                  (red),
         .green                (green),
         .blue                 (blue),
-
         .hsync                (hsync),
         .vsync                (vsync),
         .video_active         (video_active),
-
         .serializer_locked    (serializer_locked),
         .serializer_pixel_clk (serializer_pixel_clk),
-
         .hdmi_data            (oHDMI_TX),
         .hdmi_clk             (oHDMI_CLK)
     );
@@ -65,7 +61,6 @@ module chrome_dino_top (
     assign video_reset =
         ~iRESETn | ~pll_locked | ~serializer_locked;
 
-    // Timing video 640x480
     video_timing video_timing_inst (
         .pixel_clk    (serializer_pixel_clk),
         .reset        (video_reset),
@@ -76,15 +71,16 @@ module chrome_dino_top (
         .video_active (video_active)
     );
 
-    // Un impulso per ogni fotogramma
     assign frame_tick = (pixel_x == 0 && pixel_y == 0);
 
-    // Motore di movimento dei cactus
+    // Motore di gioco: cactus e pterodattilo
     dino_game dino_game_inst (
         .pixel_clk  (serializer_pixel_clk),
         .reset      (video_reset),
         .frame_tick (frame_tick),
-        .cactus_x   (cactus_x)
+        .cactus_x   (cactus_x),
+        .ptero_x    (ptero_x),
+        .ptero_wing (ptero_wing)
     );
 
     // Generatore grafico
@@ -93,12 +89,13 @@ module chrome_dino_top (
         .pixel_y      (pixel_y),
         .video_active (video_active),
         .cactus_x     (cactus_x),
+        .ptero_x      (ptero_x),
+        .ptero_wing   (ptero_wing),
         .red          (red),
         .green        (green),
         .blue         (blue)
     );
 
-    // DDC HDMI
     assign bHDMI_SCL = 1'bz;
     assign bHDMI_SDA = 1'bz;
 
