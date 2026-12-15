@@ -30,7 +30,11 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    // Clock di riferimento a 25,2 MHz
+    // Motore di gioco
+    wire signed [10:0] cactus_x;
+    wire frame_tick;
+
+    // Clock HDMI
     video_pll video_pll_inst (
         .refclk     (iCLK),
         .reset_n    (iRESETn),
@@ -38,27 +42,26 @@ module chrome_dino_top (
         .pll_locked (pll_locked)
     );
 
-    // Trasmettitore HDMI TMDS
+    // Trasmettitore HDMI
     hdmi_tx hdmi_tx_inst (
-        .pixel_clk           (pixel_clk),
-        .reset_n             (iRESETn & pll_locked),
+        .pixel_clk            (pixel_clk),
+        .reset_n              (iRESETn & pll_locked),
 
-        .red                 (red),
-        .green               (green),
-        .blue                (blue),
+        .red                  (red),
+        .green                (green),
+        .blue                 (blue),
 
-        .hsync               (hsync),
-        .vsync               (vsync),
-        .video_active        (video_active),
+        .hsync                (hsync),
+        .vsync                (vsync),
+        .video_active         (video_active),
 
-        .serializer_locked   (serializer_locked),
-        .serializer_pixel_clk(serializer_pixel_clk),
+        .serializer_locked    (serializer_locked),
+        .serializer_pixel_clk (serializer_pixel_clk),
 
-        .hdmi_data           (oHDMI_TX),
-        .hdmi_clk            (oHDMI_CLK)
+        .hdmi_data            (oHDMI_TX),
+        .hdmi_clk             (oHDMI_CLK)
     );
 
-    // Il timing video attende il lock di entrambe le PLL
     assign video_reset =
         ~iRESETn | ~pll_locked | ~serializer_locked;
 
@@ -73,17 +76,29 @@ module chrome_dino_top (
         .video_active (video_active)
     );
 
-    // Pattern di test
+    // Un impulso per ogni fotogramma
+    assign frame_tick = (pixel_x == 0 && pixel_y == 0);
+
+    // Motore di movimento dei cactus
+    dino_game dino_game_inst (
+        .pixel_clk  (serializer_pixel_clk),
+        .reset      (video_reset),
+        .frame_tick (frame_tick),
+        .cactus_x   (cactus_x)
+    );
+
+    // Generatore grafico
     video_pattern video_pattern_inst (
         .pixel_x      (pixel_x),
         .pixel_y      (pixel_y),
         .video_active (video_active),
+        .cactus_x     (cactus_x),
         .red          (red),
         .green        (green),
         .blue         (blue)
     );
 
-    // DDC non ancora implementato
+    // DDC HDMI
     assign bHDMI_SCL = 1'bz;
     assign bHDMI_SDA = 1'bz;
 
