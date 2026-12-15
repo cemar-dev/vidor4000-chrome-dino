@@ -3,6 +3,7 @@ module video_pattern (
     input  logic [9:0] pixel_x,
     input  logic [9:0] pixel_y,
     input  logic       video_active,
+    input  logic signed [10:0] cactus_x,
 
     output logic [7:0] red,
     output logic [7:0] green,
@@ -15,6 +16,9 @@ module video_pattern (
     logic dino_pixel;
     logic dino_detail;
 
+    logic signed [10:0] cactus_rel_x;
+    logic cactus_pixel;
+
     always_comb begin
         sprite_x = 0;
         sprite_y = 0;
@@ -22,7 +26,10 @@ module video_pattern (
         dino_pixel = 0;
         dino_detail = 0;
 
-        // Sprite 32 x 24, ingrandimento 2x
+        cactus_rel_x = $signed({1'b0, pixel_x}) - cactus_x;
+        cactus_pixel = 0;
+
+        // Sprite T-Rex 32 x 24, ingrandimento 2x
         if (pixel_x >= 80 && pixel_x < 144 &&
             pixel_y >= 312 && pixel_y < 360) begin
 
@@ -65,6 +72,29 @@ module video_pattern (
                 dino_detail = 1'b1;
         end
 
+        // Cactus: tronco
+        if (cactus_rel_x >= 9 && cactus_rel_x <= 15 &&
+            pixel_y >= 330 && pixel_y <= 359)
+            cactus_pixel = 1'b1;
+
+        // Braccio sinistro
+        if (cactus_rel_x >= 4 && cactus_rel_x <= 11 &&
+            pixel_y >= 340 && pixel_y <= 345)
+            cactus_pixel = 1'b1;
+
+        if (cactus_rel_x >= 4 && cactus_rel_x <= 8 &&
+            pixel_y >= 340 && pixel_y <= 351)
+            cactus_pixel = 1'b1;
+
+        // Braccio destro
+        if (cactus_rel_x >= 13 && cactus_rel_x <= 20 &&
+            pixel_y >= 335 && pixel_y <= 340)
+            cactus_pixel = 1'b1;
+
+        if (cactus_rel_x >= 16 && cactus_rel_x <= 20 &&
+            pixel_y >= 335 && pixel_y <= 347)
+            cactus_pixel = 1'b1;
+
         // Sfondo bianco
         red   = 8'hFF;
         green = 8'hFF;
@@ -81,6 +111,13 @@ module video_pattern (
 
             // Dinosauro
             if (dino_pixel) begin
+                red   = 8'h53;
+                green = 8'h53;
+                blue  = 8'h53;
+            end
+
+            // Cactus
+            if (cactus_pixel) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
