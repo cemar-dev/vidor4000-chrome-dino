@@ -26,21 +26,28 @@ set_global_assignment -name SDC_FILE chrome_dino.sdc
 set_location_assignment PIN_E2 -to iCLK
 set_location_assignment PIN_E1 -to iRESETn
 
+
 # HDMI DIFFERENZIALE
+
 set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_TX*
 set_instance_assignment -name IO_STANDARD LVDS -to oHDMI_CLK
 
-set_location_assignment PIN_R16 -to oHDMI_TX[0]
-set_location_assignment PIN_P16 -to oHDMI_TX[0](n)
+# TMDS DATA 0 - BLU
+set_location_assignment PIN_J15 -to oHDMI_TX[0]
+set_location_assignment PIN_J16 -to oHDMI_TX[0](n)
 
+# TMDS DATA 1 - VERDE
 set_location_assignment PIN_K15 -to oHDMI_TX[1]
 set_location_assignment PIN_K16 -to oHDMI_TX[1](n)
 
-set_location_assignment PIN_J15 -to oHDMI_TX[2]
-set_location_assignment PIN_J16 -to oHDMI_TX[2](n)
+# TMDS DATA 2 - ROSSO
+set_location_assignment PIN_P16 -to oHDMI_TX[2]
+set_location_assignment PIN_R16 -to oHDMI_TX[2](n)
 
+# TMDS CLOCK
 set_location_assignment PIN_N15 -to oHDMI_CLK
 set_location_assignment PIN_N16 -to oHDMI_CLK(n)
+
 
 # HDMI DDC E HOT PLUG DETECT
 set_instance_assignment -name IO_STANDARD "2.5 V" -to bHDMI_SCL
