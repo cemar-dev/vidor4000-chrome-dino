@@ -99,5 +99,6 @@ jobs:
           path: |
             fpga/output_files/*.sof
             fpga/output_files/*.rbf
+            fpga/output_files/*.ttf
           if-no-files-found: error
           retention-days: 14
