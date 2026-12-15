@@ -26,7 +26,9 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    // Generazione pixel clock
+    wire serializer_locked;
+
+    // Generazione clock video
     video_pll video_pll_inst (
         .refclk     (iCLK),
         .reset_n    (iRESETn),
@@ -38,29 +40,44 @@ module chrome_dino_top (
 
     // Timing video 640x480
     video_timing video_timing_inst (
-        .pixel_clk   (pixel_clk),
-        .reset       (video_reset),
-        .pixel_x     (pixel_x),
-        .pixel_y     (pixel_y),
-        .hsync       (hsync),
-        .vsync       (vsync),
-        .video_active(video_active)
+        .pixel_clk    (pixel_clk),
+        .reset        (video_reset),
+        .pixel_x      (pixel_x),
+        .pixel_y      (pixel_y),
+        .hsync        (hsync),
+        .vsync        (vsync),
+        .video_active (video_active)
     );
 
-    // Barre colorate di test
+    // Pattern di test
     video_pattern video_pattern_inst (
-        .pixel_x     (pixel_x),
-        .pixel_y     (pixel_y),
-        .video_active(video_active),
-        .red         (red),
-        .green       (green),
-        .blue        (blue)
+        .pixel_x      (pixel_x),
+        .pixel_y      (pixel_y),
+        .video_active (video_active),
+        .red          (red),
+        .green        (green),
+        .blue         (blue)
     );
 
-    // Uscite HDMI non ancora collegate al trasmettitore TMDS
-    assign oHDMI_CLK = pixel_clk;
-    assign oHDMI_TX  = 3'b000;
+    // Trasmettitore HDMI TMDS
+    hdmi_tx hdmi_tx_inst (
+        .pixel_clk         (pixel_clk),
+        .reset_n           (iRESETn & pll_locked),
 
+        .red               (red),
+        .green             (green),
+        .blue              (blue),
+
+        .hsync             (hsync),
+        .vsync             (vsync),
+        .video_active      (video_active),
+
+        .serializer_locked (serializer_locked),
+        .hdmi_data         (oHDMI_TX),
+        .hdmi_clk          (oHDMI_CLK)
+    );
+
+    // DDC non ancora implementato
     assign bHDMI_SCL = 1'bz;
     assign bHDMI_SDA = 1'bz;
 
