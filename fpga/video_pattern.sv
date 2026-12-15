@@ -4,6 +4,8 @@ module video_pattern (
     input  logic [9:0] pixel_y,
     input  logic       video_active,
     input  logic signed [10:0] cactus_x,
+    input  logic signed [10:0] ptero_x,
+    input  logic       ptero_wing,
 
     output logic [7:0] red,
     output logic [7:0] green,
@@ -18,6 +20,9 @@ module video_pattern (
     logic signed [10:0] cactus_rel_x;
     logic cactus_pixel;
 
+    logic signed [10:0] ptero_rel_x;
+    logic ptero_pixel;
+
     always_comb begin
         sprite_x = 0;
         sprite_y = 0;
@@ -26,6 +31,9 @@ module video_pattern (
 
         cactus_rel_x = $signed({1'b0, pixel_x}) - cactus_x;
         cactus_pixel = 0;
+
+        ptero_rel_x = $signed({1'b0, pixel_x}) - ptero_x;
+        ptero_pixel = 0;
 
         // T-Rex originale TEST 013: 22 x 24, ingrandito 2x
         if (pixel_x >= 90 && pixel_x < 134 &&
@@ -88,6 +96,52 @@ module video_pattern (
             pixel_y >= 325 && pixel_y <= 335)
             cactus_pixel = 1'b1;
 
+        // PTERODATTILO: corpo
+        if (ptero_rel_x >= 10 && ptero_rel_x <= 30 &&
+            pixel_y >= 294 && pixel_y <= 301)
+            ptero_pixel = 1'b1;
+
+        // Testa
+        if (ptero_rel_x >= 27 && ptero_rel_x <= 34 &&
+            pixel_y >= 290 && pixel_y <= 297)
+            ptero_pixel = 1'b1;
+
+        // Becco
+        if (ptero_rel_x >= 34 && ptero_rel_x <= 39 &&
+            pixel_y >= 292 && pixel_y <= 294)
+            ptero_pixel = 1'b1;
+
+        // Coda
+        if (ptero_rel_x >= 3 && ptero_rel_x <= 12 &&
+            pixel_y >= 295 && pixel_y <= 298)
+            ptero_pixel = 1'b1;
+
+        if (ptero_rel_x >= 3 && ptero_rel_x <= 7 &&
+            pixel_y >= 292 && pixel_y <= 298)
+            ptero_pixel = 1'b1;
+
+        // Ali animate
+        if (ptero_wing) begin
+            // Ala verso l'alto
+            if (ptero_rel_x >= 13 && ptero_rel_x <= 25 &&
+                pixel_y >= 281 && pixel_y <= 293)
+                ptero_pixel = 1'b1;
+
+            if (ptero_rel_x >= 17 && ptero_rel_x <= 22 &&
+                pixel_y >= 277 && pixel_y <= 285)
+                ptero_pixel = 1'b1;
+        end
+        else begin
+            // Ala verso il basso
+            if (ptero_rel_x >= 13 && ptero_rel_x <= 25 &&
+                pixel_y >= 302 && pixel_y <= 313)
+                ptero_pixel = 1'b1;
+
+            if (ptero_rel_x >= 17 && ptero_rel_x <= 22 &&
+                pixel_y >= 310 && pixel_y <= 317)
+                ptero_pixel = 1'b1;
+        end
+
         // Sfondo
         red   = 8'hFF;
         green = 8'hFF;
@@ -111,6 +165,13 @@ module video_pattern (
 
             // Cactus
             if (cactus_pixel) begin
+                red   = 8'h53;
+                green = 8'h53;
+                blue  = 8'h53;
+            end
+
+            // Pterodattilo
+            if (ptero_pixel) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
