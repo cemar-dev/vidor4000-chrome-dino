@@ -96,7 +96,7 @@ module hdmi_tx (
         .outclock_resource("GLOBAL CLOCK"),
         .output_data_rate(252),
         .pll_self_reset_on_loss_lock("ON"),
-        .registered_input("TX_CORECLOCK"),
+        .registered_input("ON"),
         .use_external_pll("OFF"),
         .lpm_type("altlvds_tx")
     ) serializer_inst (
