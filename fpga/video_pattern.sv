@@ -32,7 +32,7 @@ module video_pattern (
         cactus_rel_x = $signed({1'b0, pixel_x}) - cactus_x;
         cactus_pixel = 0;
 
-        ptero_rel_x = $signed({1'b0, pixel_x}) - ptero_x;
+        ptero_rel_x = 11'sd39 - ($signed({1'b0, pixel_x}) - ptero_x);
         ptero_pixel = 0;
 
         // T-Rex originale TEST 013: 22 x 24, ingrandito 2x
