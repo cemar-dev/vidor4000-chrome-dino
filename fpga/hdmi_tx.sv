@@ -24,6 +24,9 @@ module hdmi_tx (
     wire [3:0] serializer_output;
 
     wire encoder_reset;
+    wire [3:0] serializer_data_reset;
+
+    assign serializer_data_reset = {4{encoder_reset}};
 
     assign encoder_reset = ~reset_n | ~serializer_locked;
 
@@ -100,7 +103,7 @@ module hdmi_tx (
     ) serializer_inst (
         .pll_areset    (~reset_n),
         .sync_inclock  (1'b0),
-        .tx_data_reset (encoder_reset),
+        .tx_data_reset (serializer_data_reset),
         .tx_enable     (1'b1),
         .tx_in         (serializer_input),
         .tx_inclock    (pixel_clk),
