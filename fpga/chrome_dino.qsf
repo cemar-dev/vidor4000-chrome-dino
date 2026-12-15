@@ -42,8 +42,8 @@ set_location_assignment PIN_K15 -to oHDMI_TX[1]
 set_location_assignment PIN_K16 -to oHDMI_TX[1](n)
 
 # TMDS DATA 2 - ROSSO
-set_location_assignment PIN_P16 -to oHDMI_TX[2]
-set_location_assignment PIN_R16 -to oHDMI_TX[2](n)
+set_location_assignment PIN_R16 -to oHDMI_TX[2]
+set_location_assignment PIN_P16 -to oHDMI_TX[2](n)
 
 # TMDS CLOCK
 set_location_assignment PIN_N15 -to oHDMI_CLK
