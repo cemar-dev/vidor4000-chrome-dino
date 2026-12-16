@@ -22,6 +22,7 @@ module video_pattern (
     logic [4:0] sprite_y;
     logic [21:0] sprite_row;
     logic dino_pixel;
+    logic dino_light_pixel;
 
     logic signed [11:0] pixel_y_signed;
 
