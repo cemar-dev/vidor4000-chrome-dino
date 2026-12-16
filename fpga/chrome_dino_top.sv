@@ -39,7 +39,10 @@ module chrome_dino_top (
 
     wire ptero_wing;
     wire [15:0] score;
+    wire [15:0] high_score;
+
     wire game_started;
+    wire game_over;
 
     video_pll video_pll_inst (
         .refclk     (iCLK),
@@ -70,10 +73,12 @@ module chrome_dino_top (
         .game_start   (game_start),
         .game_jump    (game_jump),
         .game_started (game_started),
+        .game_over    (game_over),
         .cactus_x     (cactus_x),
         .ptero_x      (ptero_x),
         .ptero_wing   (ptero_wing),
         .score        (score),
+        .high_score   (high_score),
         .dino_y       (dino_y)
     );
 
@@ -85,7 +90,9 @@ module chrome_dino_top (
         .ptero_x      (ptero_x),
         .ptero_wing   (ptero_wing),
         .score        (score),
+        .high_score   (high_score),
         .game_started (game_started),
+        .game_over    (game_over),
         .dino_y       (dino_y),
         .red          (red),
         .green        (green),
