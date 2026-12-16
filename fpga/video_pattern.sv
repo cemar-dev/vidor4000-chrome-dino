@@ -266,6 +266,11 @@ endfunction
 
         ptero_rel_x = 11'sd39 - ($signed({1'b0, pixel_x}) - ptero_x);
         ptero_pixel = 0;
+        ptero_dark_pixel = 0;
+        ptero_light_pixel = 0;
+        ptero_sprite_x = 0;
+        ptero_sprite_y = 0;
+        ptero_sprite_color = 2'b00;
 
         score_bcd = bin_to_bcd(score);
         high_score_bcd = bin_to_bcd(high_score);
