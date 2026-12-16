@@ -21,7 +21,7 @@ module dino_game (
     localparam integer PTERO_WIDTH  = 40;
 
     localparam integer GROUND_Y     = 312;
-    localparam integer JUMP_SPEED   = -13;
+    localparam integer JUMP_SPEED   = -16;
     localparam integer GRAVITY      = 1;
 
     logic [3:0] wing_counter;
