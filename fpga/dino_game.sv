@@ -21,6 +21,30 @@ module dino_game (
     logic [3:0] wing_counter;
     logic [2:0] score_frame_counter;
 
+    // Sincronizzazione del segnale proveniente da Arduino
+    logic game_start_meta;
+    logic game_start_sync;
+    logic game_start_prev;
+    logic game_start_armed;
+
+    always_ff @(posedge pixel_clk) begin
+        if (reset) begin
+            game_start_meta  <= 1'b0;
+            game_start_sync  <= 1'b0;
+            game_start_prev  <= 1'b0;
+            game_start_armed <= 1'b0;
+        end
+        else begin
+            game_start_meta <= game_start;
+            game_start_sync <= game_start_meta;
+            game_start_prev <= game_start_sync;
+
+            // Prima attendiamo il rilascio del pulsante
+            if (!game_start_sync)
+                game_start_armed <= 1'b1;
+        end
+    end
+
     always_ff @(posedge pixel_clk) begin
         if (reset) begin
             game_started        <= 1'b0;
@@ -32,8 +56,14 @@ module dino_game (
             score               <= 16'd0;
         end
         else begin
-            if (game_start)
+
+            // Avvio solo dopo rilascio e nuova pressione
+            if (game_start_armed &&
+                game_start_sync &&
+                !game_start_prev) begin
                 game_started <= 1'b1;
+                game_start_armed <= 1'b0;
+            end
 
             if (frame_tick && game_started) begin
 
