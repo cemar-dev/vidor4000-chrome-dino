@@ -62,6 +62,7 @@ module video_pattern (
     integer hi_char_index;
     integer hi_x;
     integer hi_y;
+    `include "ptero_sprite_data.svh"
 
     // Conversione binario-decimale
     function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
