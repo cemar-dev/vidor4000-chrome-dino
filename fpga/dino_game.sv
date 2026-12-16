@@ -27,40 +27,42 @@ module dino_game (
     logic game_start_prev;
     logic game_start_armed;
 
+    // Sincronizzatore del segnale D0
     always_ff @(posedge pixel_clk) begin
         if (reset) begin
-            game_start_meta  <= 1'b0;
-            game_start_sync  <= 1'b0;
-            game_start_prev  <= 1'b0;
-            game_start_armed <= 1'b0;
+            game_start_meta <= 1'b1;
+            game_start_sync <= 1'b1;
+            game_start_prev <= 1'b1;
         end
         else begin
             game_start_meta <= game_start;
             game_start_sync <= game_start_meta;
             game_start_prev <= game_start_sync;
-
-            // Prima attendiamo il rilascio del pulsante
-            if (!game_start_sync)
-                game_start_armed <= 1'b1;
         end
     end
 
+    // Gestione avvio e logica di gioco
     always_ff @(posedge pixel_clk) begin
         if (reset) begin
-            game_started        <= 1'b0;
-            cactus_x            <= SCREEN_WIDTH;
-            ptero_x             <= SCREEN_WIDTH + 210;
-            ptero_wing          <= 1'b0;
-            wing_counter        <= 4'd0;
-            score_frame_counter <= 3'd0;
-            score               <= 16'd0;
+            game_start_armed     <= 1'b0;
+            game_started         <= 1'b0;
+            cactus_x             <= SCREEN_WIDTH;
+            ptero_x              <= SCREEN_WIDTH + 210;
+            ptero_wing           <= 1'b0;
+            wing_counter         <= 4'd0;
+            score_frame_counter  <= 3'd0;
+            score                <= 16'd0;
         end
         else begin
 
-            // Avvio solo dopo rilascio e nuova pressione
+            // Arma l'avvio quando D0 è HIGH
+            if (game_start_sync)
+                game_start_armed <= 1'b1;
+
+            // Avvio alla pressione: fronte HIGH -> LOW
             if (game_start_armed &&
-                game_start_sync &&
-                !game_start_prev) begin
+                !game_start_sync &&
+                game_start_prev) begin
                 game_started <= 1'b1;
                 game_start_armed <= 1'b0;
             end
