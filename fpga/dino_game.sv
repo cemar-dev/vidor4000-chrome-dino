@@ -253,6 +253,21 @@ module dino_game (
                         terrain_speed_milli <=
                             terrain_speed_milli + 14'd1;
 
+                    // Animazione corsa T-Rex
+                    if (!is_jumping) begin
+                        if (dino_anim_counter == 4'd5) begin
+                            dino_anim_counter <= 4'd0;
+                            dino_run_frame <= ~dino_run_frame;
+                        end
+                        else begin
+                            dino_anim_counter <= dino_anim_counter + 1'b1;
+                        end
+                    end
+                    else begin
+                        dino_anim_counter <= 4'd0;
+                        dino_run_frame <= 1'b0;
+                    end
+
                     // Fisica dinosauro
                     if (jump_pending && !is_jumping) begin
                         dino_velocity <= JUMP_SPEED;
