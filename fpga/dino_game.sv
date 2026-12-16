@@ -110,7 +110,7 @@ module dino_game (
         ptero_collision =
             ptero_active &&
             (ptero_x < 11'sd134) &&
-            ((ptero_x + 11'sd40) > 11'sd90) &&
+            ((ptero_x + PTERO_WIDTH) > 11'sd90) &&
             (dino_y < 11'sd287) &&
             ((dino_y + 11'sd48) > 11'sd241);
     end
