@@ -530,7 +530,7 @@ endfunction
 
         // Etichetta HI accanto al record
         if (pixel_x >= 518 && pixel_x < 542 &&
-            pixel_y >= 55 && pixel_y < 73) begin
+            pixel_y >= 55 && pixel_y < 69) begin
 
             hi_char_index = (pixel_x - 518) / 12;
             hi_x = ((pixel_x - 518) % 12) / 2;
