@@ -74,7 +74,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/video_timing.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/video_pattern.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/hdmi_tx.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/dino_game.sv
-set_instance_assignment -name WEAK_PULL_DOWN_RESISTOR ON -to {bMKR_D[0]}
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[0]}
 EOF
 
 echo "Integrazione Vidor completata"
