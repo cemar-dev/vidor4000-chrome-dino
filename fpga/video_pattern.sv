@@ -8,6 +8,7 @@ module video_pattern (
     input  logic       ptero_wing,
     input  logic [15:0] score,
     input  logic       game_started,
+    input  logic signed [10:0] dino_y,
 
     output logic [7:0] red,
     output logic [7:0] green,
@@ -18,6 +19,8 @@ module video_pattern (
     logic [4:0] sprite_y;
     logic [21:0] sprite_row;
     logic dino_pixel;
+
+    logic signed [11:0] pixel_y_signed;
 
     logic signed [10:0] cactus_rel_x;
     logic cactus_pixel;
@@ -35,7 +38,6 @@ module video_pattern (
     integer digit_x;
     integer digit_y;
 
-    // Conversione binario-decimale: 16 bit -> 5 cifre BCD
     function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
         logic [35:0] work;
         integer i;
@@ -57,7 +59,6 @@ module video_pattern (
         end
     endfunction
 
-    // Font numerico a sette segmenti
     function automatic logic [6:0] digit_font(input logic [3:0] digit);
         begin
             case (digit)
@@ -82,6 +83,8 @@ module video_pattern (
         sprite_row = 22'b0;
         dino_pixel = 0;
 
+        pixel_y_signed = $signed({2'b00, pixel_y});
+
         cactus_rel_x = $signed({1'b0, pixel_x}) - cactus_x;
         cactus_pixel = 0;
 
@@ -98,12 +101,14 @@ module video_pattern (
         digit_x = 0;
         digit_y = 0;
 
-        // T-Rex: 22 x 24, ingrandito 2x
+        // T-Rex: 22 x 24, ingrandito 2x.
+        // dino_y rappresenta il bordo superiore dello sprite.
         if (pixel_x >= 90 && pixel_x < 134 &&
-            pixel_y >= 312 && pixel_y < 360) begin
+            pixel_y_signed >= dino_y &&
+            pixel_y_signed < (dino_y + 11'sd48)) begin
 
             sprite_x = (pixel_x - 90) >> 1;
-            sprite_y = (pixel_y - 312) >> 1;
+            sprite_y = (pixel_y_signed - dino_y) >>> 1;
 
             case (sprite_y)
                 5'd0:  sprite_row = 22'b0000000000011111111110;
@@ -159,45 +164,68 @@ module video_pattern (
 
         // Pterodattilo: corpo
         if (ptero_rel_x >= 10 && ptero_rel_x <= 30 &&
-            pixel_y >= 294 && pixel_y <= 301)
+            pixel_y >= 260 && pixel_y <= 267)
             ptero_pixel = 1'b1;
 
         // Testa
         if (ptero_rel_x >= 27 && ptero_rel_x <= 34 &&
-            pixel_y >= 290 && pixel_y <= 297)
+            pixel_y >= 256 && pixel_y <= 263)
             ptero_pixel = 1'b1;
 
-        // Becco
+        // Becco lungo
         if (ptero_rel_x >= 34 && ptero_rel_x <= 39 &&
-            pixel_y >= 292 && pixel_y <= 294)
+            pixel_y >= 258 && pixel_y <= 260)
+            ptero_pixel = 1'b1;
+
+        // Cresta sulla testa
+        if (ptero_rel_x >= 27 && ptero_rel_x <= 31 &&
+            pixel_y >= 253 && pixel_y <= 256)
             ptero_pixel = 1'b1;
 
         // Coda
         if (ptero_rel_x >= 3 && ptero_rel_x <= 12 &&
-            pixel_y >= 295 && pixel_y <= 298)
+            pixel_y >= 261 && pixel_y <= 264)
             ptero_pixel = 1'b1;
 
         if (ptero_rel_x >= 3 && ptero_rel_x <= 7 &&
-            pixel_y >= 292 && pixel_y <= 298)
+            pixel_y >= 258 && pixel_y <= 264)
             ptero_pixel = 1'b1;
 
-        // Ali animate
+        // Ali: posizione alta
         if (ptero_wing) begin
-            if (ptero_rel_x >= 13 && ptero_rel_x <= 25 &&
-                pixel_y >= 281 && pixel_y <= 293)
+            if (ptero_rel_x >= 17 && ptero_rel_x <= 20 &&
+                pixel_y >= 241 && pixel_y <= 244)
                 ptero_pixel = 1'b1;
 
-            if (ptero_rel_x >= 17 && ptero_rel_x <= 22 &&
-                pixel_y >= 277 && pixel_y <= 285)
+            if (ptero_rel_x >= 14 && ptero_rel_x <= 23 &&
+                pixel_y >= 245 && pixel_y <= 249)
+                ptero_pixel = 1'b1;
+
+            if (ptero_rel_x >= 11 && ptero_rel_x <= 26 &&
+                pixel_y >= 250 && pixel_y <= 255)
+                ptero_pixel = 1'b1;
+
+            if (ptero_rel_x >= 14 && ptero_rel_x <= 24 &&
+                pixel_y >= 256 && pixel_y <= 259)
                 ptero_pixel = 1'b1;
         end
+
+        // Ali: posizione bassa
         else begin
-            if (ptero_rel_x >= 13 && ptero_rel_x <= 25 &&
-                pixel_y >= 302 && pixel_y <= 313)
+            if (ptero_rel_x >= 17 && ptero_rel_x <= 20 &&
+                pixel_y >= 268 && pixel_y <= 271)
                 ptero_pixel = 1'b1;
 
-            if (ptero_rel_x >= 17 && ptero_rel_x <= 22 &&
-                pixel_y >= 310 && pixel_y <= 317)
+            if (ptero_rel_x >= 14 && ptero_rel_x <= 23 &&
+                pixel_y >= 272 && pixel_y <= 276)
+                ptero_pixel = 1'b1;
+
+            if (ptero_rel_x >= 11 && ptero_rel_x <= 26 &&
+                pixel_y >= 277 && pixel_y <= 282)
+                ptero_pixel = 1'b1;
+
+            if (ptero_rel_x >= 14 && ptero_rel_x <= 24 &&
+                pixel_y >= 283 && pixel_y <= 286)
                 ptero_pixel = 1'b1;
         end
 
@@ -220,50 +248,43 @@ module video_pattern (
 
             digit_segments = digit_font(digit_value);
 
-            // Segmento superiore
             if (digit_segments[6] &&
                 digit_x >= 2 && digit_x <= 9 &&
                 digit_y >= 1 && digit_y <= 3)
                 score_pixel = 1'b1;
 
-            // Segmento superiore sinistro
             if (digit_segments[5] &&
                 digit_x >= 1 && digit_x <= 3 &&
                 digit_y >= 3 && digit_y <= 8)
                 score_pixel = 1'b1;
 
-            // Segmento superiore destro
             if (digit_segments[4] &&
                 digit_x >= 8 && digit_x <= 10 &&
                 digit_y >= 3 && digit_y <= 8)
                 score_pixel = 1'b1;
 
-            // Segmento centrale
             if (digit_segments[3] &&
                 digit_x >= 2 && digit_x <= 9 &&
                 digit_y >= 8 && digit_y <= 10)
                 score_pixel = 1'b1;
 
-            // Segmento inferiore sinistro
             if (digit_segments[2] &&
                 digit_x >= 1 && digit_x <= 3 &&
                 digit_y >= 10 && digit_y <= 15)
                 score_pixel = 1'b1;
 
-            // Segmento inferiore destro
             if (digit_segments[1] &&
                 digit_x >= 8 && digit_x <= 10 &&
                 digit_y >= 10 && digit_y <= 15)
                 score_pixel = 1'b1;
 
-            // Segmento inferiore
             if (digit_segments[0] &&
                 digit_x >= 2 && digit_x <= 9 &&
                 digit_y >= 15 && digit_y <= 17)
                 score_pixel = 1'b1;
         end
 
-        // Indicatore stato avvio FPGA: quadrato 20 x 20
+        // Indicatore stato avvio FPGA
         if (pixel_x >= 20 && pixel_x < 40 &&
             pixel_y >= 30 && pixel_y < 50)
             start_indicator_pixel = 1'b1;
