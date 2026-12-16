@@ -203,6 +203,8 @@ module dino_game (
                     ptero_active <= 1'b0;
                     ptero_wing <= 1'b0;
                     wing_counter <= 4'd0;
+                    dino_anim_counter <= 4'd0;
+                    dino_run_frame <= 1'b0;
 
                     terrain_speed_milli <= INITIAL_SPEED;
                     ptero_speed_milli <= 14'd0;
