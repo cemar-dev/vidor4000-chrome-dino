@@ -96,6 +96,7 @@ module chrome_dino_top (
         .game_started (game_started),
         .game_over    (game_over),
         .dino_y       (dino_y),
+        .dino_run_frame (dino_run_frame),
         .red          (red),
         .green        (green),
         .blue         (blue)
