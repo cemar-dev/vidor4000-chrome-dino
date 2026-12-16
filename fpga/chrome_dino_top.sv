@@ -4,6 +4,8 @@ module chrome_dino_top (
     input  wire       iRESETn,
     input  wire       iHDMI_HPD,
 
+    input  wire       game_start,
+
     output wire [2:0] oHDMI_TX,
     output wire       oHDMI_CLK,
 
@@ -30,7 +32,6 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    // Motore di gioco
     wire signed [10:0] cactus_x;
     wire signed [10:0] ptero_x;
     wire ptero_wing;
@@ -74,18 +75,17 @@ module chrome_dino_top (
 
     assign frame_tick = (pixel_x == 0 && pixel_y == 0);
 
-    // Motore di gioco: cactus e pterodattilo
     dino_game dino_game_inst (
         .pixel_clk  (serializer_pixel_clk),
         .reset      (video_reset),
         .frame_tick (frame_tick),
+        .game_start (game_start),
         .cactus_x   (cactus_x),
         .ptero_x    (ptero_x),
         .ptero_wing (ptero_wing),
         .score      (score)
     );
 
-    // Generatore grafico
     video_pattern video_pattern_inst (
         .pixel_x      (pixel_x),
         .pixel_y      (pixel_y),
