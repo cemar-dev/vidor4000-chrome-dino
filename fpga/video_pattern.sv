@@ -29,6 +29,11 @@ module video_pattern (
 
     logic signed [10:0] ptero_rel_x;
     logic ptero_pixel;
+    logic ptero_dark_pixel;
+    logic ptero_light_pixel;
+    logic [5:0] ptero_sprite_x;
+    logic [5:0] ptero_sprite_y;
+    logic [1:0] ptero_sprite_color;
 
     logic [19:0] score_bcd;
     logic [19:0] high_score_bcd;
