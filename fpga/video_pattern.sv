@@ -364,70 +364,33 @@ endfunction
             pixel_y >= 325 && pixel_y <= 335)
             cactus_pixel = 1'b1;
 
-        // Pterodattilo: corpo
-        if (ptero_rel_x >= 10 && ptero_rel_x <= 30 &&
-            pixel_y >= 260 && pixel_y <= 267)
-            ptero_pixel = 1'b1;
+        // Pterodattilo originale Chrome Dino: 46 x 40 pixel
+        ptero_sprite_x =
+            $signed({1'b0, pixel_x}) - ptero_x;
 
-        // Testa
-        if (ptero_rel_x >= 27 && ptero_rel_x <= 34 &&
-            pixel_y >= 256 && pixel_y <= 263)
-            ptero_pixel = 1'b1;
+        ptero_sprite_y = pixel_y - 10'd241;
 
-        // Becco
-        if (ptero_rel_x >= 34 && ptero_rel_x <= 39 &&
-            pixel_y >= 258 && pixel_y <= 260)
-            ptero_pixel = 1'b1;
+        if (ptero_sprite_x < 6'd46 &&
+            ptero_sprite_y < 6'd40 &&
+            ptero_sprite_x >= 0 &&
+            pixel_y >= 241 && pixel_y < 281) begin
 
-        // Cresta
-        if (ptero_rel_x >= 27 && ptero_rel_x <= 31 &&
-            pixel_y >= 253 && pixel_y <= 256)
-            ptero_pixel = 1'b1;
+            ptero_sprite_color =
+                ptero_sprite_pixel(
+                    ptero_wing,
+                    ptero_sprite_x,
+                    ptero_sprite_y
+                );
 
-        // Coda
-        if (ptero_rel_x >= 3 && ptero_rel_x <= 12 &&
-            pixel_y >= 261 && pixel_y <= 264)
-            ptero_pixel = 1'b1;
+            if (ptero_sprite_color == 2'b01)
+                ptero_dark_pixel = 1'b1;
 
-        if (ptero_rel_x >= 3 && ptero_rel_x <= 7 &&
-            pixel_y >= 258 && pixel_y <= 264)
-            ptero_pixel = 1'b1;
-
-        // Ali animate
-        if (ptero_wing) begin
-            if (ptero_rel_x >= 17 && ptero_rel_x <= 20 &&
-                pixel_y >= 241 && pixel_y <= 244)
-                ptero_pixel = 1'b1;
-
-            if (ptero_rel_x >= 14 && ptero_rel_x <= 23 &&
-                pixel_y >= 245 && pixel_y <= 249)
-                ptero_pixel = 1'b1;
-
-            if (ptero_rel_x >= 11 && ptero_rel_x <= 26 &&
-                pixel_y >= 250 && pixel_y <= 255)
-                ptero_pixel = 1'b1;
-
-            if (ptero_rel_x >= 14 && ptero_rel_x <= 24 &&
-                pixel_y >= 256 && pixel_y <= 259)
-                ptero_pixel = 1'b1;
+            if (ptero_sprite_color == 2'b10)
+                ptero_light_pixel = 1'b1;
         end
-        else begin
-            if (ptero_rel_x >= 17 && ptero_rel_x <= 20 &&
-                pixel_y >= 268 && pixel_y <= 271)
-                ptero_pixel = 1'b1;
 
-            if (ptero_rel_x >= 14 && ptero_rel_x <= 23 &&
-                pixel_y >= 272 && pixel_y <= 276)
-                ptero_pixel = 1'b1;
-
-            if (ptero_rel_x >= 11 && ptero_rel_x <= 26 &&
-                pixel_y >= 277 && pixel_y <= 282)
-                ptero_pixel = 1'b1;
-
-            if (ptero_rel_x >= 14 && ptero_rel_x <= 24 &&
-                pixel_y >= 283 && pixel_y <= 286)
-                ptero_pixel = 1'b1;
-        end
+        ptero_pixel =
+            ptero_dark_pixel || ptero_light_pixel;
 
         // Punteggio corrente
         if (pixel_x >= 550 && pixel_x < 610 &&
