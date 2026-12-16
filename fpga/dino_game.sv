@@ -19,7 +19,7 @@ module dino_game (
     localparam integer SCREEN_WIDTH = 640;
     localparam integer CACTUS_WIDTH = 24;
     localparam integer GAME_SPEED   = 3;
-    localparam integer PTERO_SPEED  = 2;
+    localparam integer PTERO_SPEED  = 4;
     localparam integer PTERO_WIDTH  = 40;
 
     localparam integer GROUND_Y     = 312;
