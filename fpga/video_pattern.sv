@@ -337,7 +337,8 @@ endfunction
         end
 
         // T-Rex: 22 x 24, ingrandito 2x
-        if (pixel_x >= 90 && pixel_x < 134 &&
+        if (dino_y != 11'sd312 &&
+            pixel_x >= 90 && pixel_x < 134 &&
             pixel_y_signed >= dino_y &&
             pixel_y_signed < (dino_y + 11'sd48)) begin
 
