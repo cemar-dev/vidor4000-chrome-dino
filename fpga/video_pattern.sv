@@ -314,6 +314,28 @@ endfunction
         hi_x = 0;
         hi_y = 0;
 
+        // T-Rex animato a terra: 44 x 48 pixel
+        if (dino_y == 11'sd312 &&
+            pixel_x >= 90 && pixel_x < 134 &&
+            pixel_y_signed >= dino_y &&
+            pixel_y_signed < (dino_y + 11'sd48)) begin
+
+            trex_sprite_x = pixel_x - 10'd90;
+            trex_sprite_y = pixel_y_signed - dino_y;
+
+            trex_sprite_color = trex_sprite_pixel(
+                dino_run_frame,
+                trex_sprite_x,
+                trex_sprite_y
+            );
+
+            if (trex_sprite_color == 2'b01)
+                dino_pixel = 1'b1;
+
+            if (trex_sprite_color == 2'b10)
+                dino_light_pixel = 1'b1;
+        end
+
         // T-Rex: 22 x 24, ingrandito 2x
         if (pixel_x >= 90 && pixel_x < 134 &&
             pixel_y_signed >= dino_y &&
