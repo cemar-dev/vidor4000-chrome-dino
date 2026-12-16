@@ -80,7 +80,7 @@ module chrome_dino_top (
         .ptero_wing   (ptero_wing),
         .score        (score),
         .high_score   (high_score),
-        .dino_y       (dino_y)
+        .dino_y       (dino_y),
         .dino_run_frame (dino_run_frame)
     );
 
