@@ -22,7 +22,7 @@ echo "Copia moduli video"
 
 cp "$ROOT"/fpga/*.sv "$PROJECT/rtl/"
 
-echo "Integrazione HDMI nel top-level ufficiale"
+echo "Integrazione HDMI e comando di avvio"
 
 python3 - "$PROJECT/rtl/MKRVIDOR4000_template_mbox_top.v" <<'PY'
 import sys
@@ -39,6 +39,10 @@ chrome_dino_top dino_video (
     .iCLK       (wCLK24),
     .iRESETn    (rRESETCNT[5]),
     .iHDMI_HPD  (iHDMI_HPD),
+
+    // D0: avvio partita dal controller DS4
+    .game_start (bMKR_D[0]),
+
     .oHDMI_TX   (oHDMI_TX),
     .oHDMI_CLK  (oHDMI_CLK),
     .bHDMI_SCL  (bHDMI_SCL),
