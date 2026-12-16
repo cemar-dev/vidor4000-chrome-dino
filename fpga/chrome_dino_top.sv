@@ -5,6 +5,7 @@ module chrome_dino_top (
     input  wire       iHDMI_HPD,
 
     input  wire       game_start,
+    input  wire       game_jump,
 
     output wire [2:0] oHDMI_TX,
     output wire       oHDMI_CLK,
@@ -34,51 +35,48 @@ module chrome_dino_top (
 
     wire signed [10:0] cactus_x;
     wire signed [10:0] ptero_x;
+    wire signed [10:0] dino_y;
 
     wire ptero_wing;
     wire [15:0] score;
-
     wire game_started;
 
-    // Clock video HDMI
     video_pll video_pll_inst (
-        .refclk    (iCLK),
-        .reset_n   (iRESETn),
-        .pixel_clk (pixel_clk),
-        .pll_locked(pll_locked)
+        .refclk     (iCLK),
+        .reset_n    (iRESETn),
+        .pixel_clk  (pixel_clk),
+        .pll_locked (pll_locked)
     );
 
     assign video_reset = ~iRESETn | ~pll_locked;
 
-    // Temporizzazione video
     video_timing video_timing_inst (
-        .pixel_clk   (pixel_clk),
-        .reset       (video_reset),
-        .pixel_x     (pixel_x),
-        .pixel_y     (pixel_y),
-        .hsync       (hsync),
-        .vsync       (vsync),
-        .video_active(video_active)
+        .pixel_clk    (pixel_clk),
+        .reset        (video_reset),
+        .pixel_x      (pixel_x),
+        .pixel_y      (pixel_y),
+        .hsync        (hsync),
+        .vsync        (vsync),
+        .video_active (video_active)
     );
 
-    // Impulso di un ciclo all'inizio di ogni fotogramma
     assign frame_tick = (pixel_x == 10'd0) &&
                         (pixel_y == 10'd0);
 
-    // Logica di gioco
     dino_game dino_game_inst (
         .pixel_clk    (pixel_clk),
         .reset        (video_reset),
         .frame_tick   (frame_tick),
         .game_start   (game_start),
+        .game_jump    (game_jump),
         .game_started (game_started),
         .cactus_x     (cactus_x),
         .ptero_x      (ptero_x),
         .ptero_wing   (ptero_wing),
-        .score        (score)
+        .score        (score),
+        .dino_y       (dino_y)
     );
 
-    // Grafica
     video_pattern video_pattern_inst (
         .pixel_x      (pixel_x),
         .pixel_y      (pixel_y),
@@ -88,25 +86,25 @@ module chrome_dino_top (
         .ptero_wing   (ptero_wing),
         .score        (score),
         .game_started (game_started),
+        .dino_y       (dino_y),
         .red          (red),
         .green        (green),
         .blue         (blue)
     );
 
-    // Trasmettitore HDMI
     hdmi_tx hdmi_tx_inst (
-        .pixel_clk            (pixel_clk),
-        .reset_n              (~video_reset),
-        .red                  (red),
-        .green                (green),
-        .blue                 (blue),
-        .hsync                (hsync),
-        .vsync                (vsync),
-        .video_active         (video_active),
-        .serializer_locked    (serializer_locked),
-        .serializer_pixel_clk (serializer_pixel_clk),
-        .hdmi_data            (oHDMI_TX),
-        .hdmi_clk             (oHDMI_CLK)
+        .pixel_clk             (pixel_clk),
+        .reset_n               (~video_reset),
+        .red                   (red),
+        .green                 (green),
+        .blue                  (blue),
+        .hsync                 (hsync),
+        .vsync                 (vsync),
+        .video_active          (video_active),
+        .serializer_locked     (serializer_locked),
+        .serializer_pixel_clk  (serializer_pixel_clk),
+        .hdmi_data             (oHDMI_TX),
+        .hdmi_clk              (oHDMI_CLK)
     );
 
 endmodule
