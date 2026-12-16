@@ -557,14 +557,21 @@ endfunction
                 blue  = 8'h53;
             end
 
-            // Elementi grafici
+            // Elementi grafici scuri
             if (dino_pixel || cactus_pixel ||
-                ptero_pixel || score_pixel ||
+                ptero_dark_pixel || score_pixel ||
                 high_score_pixel || hi_label_pixel) begin
 
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
+            end
+
+            // Bordo chiaro originale del pterodattilo
+            if (ptero_light_pixel) begin
+                red   = 8'hF7;
+                green = 8'hF7;
+                blue  = 8'hF7;
             end
 
             // GAME OVER in rosso
