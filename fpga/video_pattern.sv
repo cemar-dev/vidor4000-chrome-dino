@@ -6,6 +6,7 @@ module video_pattern (
     input  logic signed [10:0] cactus_x,
     input  logic signed [10:0] ptero_x,
     input  logic       ptero_wing,
+    input  logic [15:0] score,
 
     output logic [7:0] red,
     output logic [7:0] green,
@@ -23,6 +24,54 @@ module video_pattern (
     logic signed [10:0] ptero_rel_x;
     logic ptero_pixel;
 
+    logic [19:0] score_bcd;
+    logic [3:0] digit_value;
+    logic [6:0] digit_segments;
+    logic score_pixel;
+
+    integer digit_index;
+    integer digit_x;
+    integer digit_y;
+
+    function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
+        logic [23:0] work;
+        integer i;
+        integer j;
+        begin
+            work = 24'd0;
+            work[15:0] = value;
+
+            for (i = 0; i < 16; i = i + 1) begin
+                for (j = 0; j < 5; j = j + 1) begin
+                    if (work[16 + j*4 +: 4] >= 5)
+                        work[16 + j*4 +: 4] =
+                            work[16 + j*4 +: 4] + 4'd3;
+                end
+                work = work << 1;
+            end
+
+            bin_to_bcd = work[19:0];
+        end
+    endfunction
+
+    function automatic logic [6:0] digit_font(input logic [3:0] digit);
+        begin
+            case (digit)
+                4'd0: digit_font = 7'b1111110;
+                4'd1: digit_font = 7'b0110000;
+                4'd2: digit_font = 7'b1101101;
+                4'd3: digit_font = 7'b1111001;
+                4'd4: digit_font = 7'b0110011;
+                4'd5: digit_font = 7'b1011011;
+                4'd6: digit_font = 7'b1011111;
+                4'd7: digit_font = 7'b1110000;
+                4'd8: digit_font = 7'b1111111;
+                4'd9: digit_font = 7'b1111011;
+                default: digit_font = 7'b0000000;
+            endcase
+        end
+    endfunction
+
     always_comb begin
         sprite_x = 0;
         sprite_y = 0;
@@ -35,7 +84,15 @@ module video_pattern (
         ptero_rel_x = 11'sd39 - ($signed({1'b0, pixel_x}) - ptero_x);
         ptero_pixel = 0;
 
-        // T-Rex originale TEST 013: 22 x 24, ingrandito 2x
+        score_bcd = bin_to_bcd(score);
+        digit_value = 0;
+        digit_segments = 0;
+        score_pixel = 0;
+        digit_index = 0;
+        digit_x = 0;
+        digit_y = 0;
+
+        // T-Rex: 22 x 24, ingrandito 2x
         if (pixel_x >= 90 && pixel_x < 134 &&
             pixel_y >= 312 && pixel_y < 360) begin
 
@@ -73,12 +130,11 @@ module video_pattern (
             dino_pixel = sprite_row[21 - sprite_x];
         end
 
-        // Cactus TEST 013: tronco
+        // Cactus
         if (cactus_rel_x >= 6 && cactus_rel_x <= 13 &&
             pixel_y >= 316 && pixel_y < 360)
             cactus_pixel = 1'b1;
 
-        // Braccio sinistro
         if (cactus_rel_x >= 0 && cactus_rel_x <= 5 &&
             pixel_y >= 328 && pixel_y <= 331)
             cactus_pixel = 1'b1;
@@ -87,7 +143,6 @@ module video_pattern (
             pixel_y >= 321 && pixel_y <= 331)
             cactus_pixel = 1'b1;
 
-        // Braccio destro
         if (cactus_rel_x >= 14 && cactus_rel_x <= 19 &&
             pixel_y >= 332 && pixel_y <= 335)
             cactus_pixel = 1'b1;
@@ -96,7 +151,7 @@ module video_pattern (
             pixel_y >= 325 && pixel_y <= 335)
             cactus_pixel = 1'b1;
 
-        // PTERODATTILO: corpo
+        // Pterodattilo: corpo
         if (ptero_rel_x >= 10 && ptero_rel_x <= 30 &&
             pixel_y >= 294 && pixel_y <= 301)
             ptero_pixel = 1'b1;
@@ -122,7 +177,6 @@ module video_pattern (
 
         // Ali animate
         if (ptero_wing) begin
-            // Ala verso l'alto
             if (ptero_rel_x >= 13 && ptero_rel_x <= 25 &&
                 pixel_y >= 281 && pixel_y <= 293)
                 ptero_pixel = 1'b1;
@@ -132,7 +186,6 @@ module video_pattern (
                 ptero_pixel = 1'b1;
         end
         else begin
-            // Ala verso il basso
             if (ptero_rel_x >= 13 && ptero_rel_x <= 25 &&
                 pixel_y >= 302 && pixel_y <= 313)
                 ptero_pixel = 1'b1;
@@ -142,6 +195,68 @@ module video_pattern (
                 ptero_pixel = 1'b1;
         end
 
+        // Punteggio: cinque cifre in alto a destra
+        if (pixel_x >= 550 && pixel_x < 610 &&
+            pixel_y >= 30 && pixel_y < 48) begin
+
+            digit_index = (pixel_x - 550) / 12;
+            digit_x = ((pixel_x - 550) % 12);
+            digit_y = pixel_y - 30;
+
+            case (digit_index)
+                0: digit_value = score_bcd[19:16];
+                1: digit_value = score_bcd[15:12];
+                2: digit_value = score_bcd[11:8];
+                3: digit_value = score_bcd[7:4];
+                4: digit_value = score_bcd[3:0];
+                default: digit_value = 0;
+            endcase
+
+            digit_segments = digit_font(digit_value);
+
+            // Segmento superiore
+            if (digit_segments[6] &&
+                digit_x >= 2 && digit_x <= 9 &&
+                digit_y >= 1 && digit_y <= 3)
+                score_pixel = 1'b1;
+
+            // Segmento superiore sinistro
+            if (digit_segments[5] &&
+                digit_x >= 1 && digit_x <= 3 &&
+                digit_y >= 3 && digit_y <= 8)
+                score_pixel = 1'b1;
+
+            // Segmento superiore destro
+            if (digit_segments[4] &&
+                digit_x >= 8 && digit_x <= 10 &&
+                digit_y >= 3 && digit_y <= 8)
+                score_pixel = 1'b1;
+
+            // Segmento centrale
+            if (digit_segments[3] &&
+                digit_x >= 2 && digit_x <= 9 &&
+                digit_y >= 8 && digit_y <= 10)
+                score_pixel = 1'b1;
+
+            // Segmento inferiore sinistro
+            if (digit_segments[2] &&
+                digit_x >= 1 && digit_x <= 3 &&
+                digit_y >= 10 && digit_y <= 15)
+                score_pixel = 1'b1;
+
+            // Segmento inferiore destro
+            if (digit_segments[1] &&
+                digit_x >= 8 && digit_x <= 10 &&
+                digit_y >= 10 && digit_y <= 15)
+                score_pixel = 1'b1;
+
+            // Segmento inferiore
+            if (digit_segments[0] &&
+                digit_x >= 2 && digit_x <= 9 &&
+                digit_y >= 15 && digit_y <= 17)
+                score_pixel = 1'b1;
+        end
+
         // Sfondo
         red   = 8'hFF;
         green = 8'hFF;
@@ -149,29 +264,14 @@ module video_pattern (
 
         if (video_active) begin
 
-            // Terreno
             if (pixel_y >= 360 && pixel_y <= 361) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
             end
 
-            // Dinosauro
-            if (dino_pixel) begin
-                red   = 8'h53;
-                green = 8'h53;
-                blue  = 8'h53;
-            end
-
-            // Cactus
-            if (cactus_pixel) begin
-                red   = 8'h53;
-                green = 8'h53;
-                blue  = 8'h53;
-            end
-
-            // Pterodattilo
-            if (ptero_pixel) begin
+            if (dino_pixel || cactus_pixel ||
+                ptero_pixel || score_pixel) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
