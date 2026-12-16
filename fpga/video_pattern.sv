@@ -86,23 +86,23 @@ module video_pattern (
     endfunction
 
     // Font numerico a sette segmenti
-    function automatic logic [6:0] digit_font(input logic [3:0] digit);
-        begin
-            case (digit)
-                4'd0: digit_font = 7'b1111110;
-                4'd1: digit_font = 7'b0110000;
-                4'd2: digit_font = 7'b1101101;
-                4'd3: digit_font = 7'b1111001;
-                4'd4: digit_font = 7'b0110011;
-                4'd5: digit_font = 7'b1011011;
-                4'd6: digit_font = 7'b1011111;
-                4'd7: digit_font = 7'b1110000;
-                4'd8: digit_font = 7'b1111111;
-                4'd9: digit_font = 7'b1111011;
-                default: digit_font = 7'b0000000;
-            endcase
-        end
-    endfunction
+function automatic logic [6:0] digit_font(input logic [3:0] digit);
+    begin
+        case (digit)
+            4'd0: digit_font = 7'b1110111;
+            4'd1: digit_font = 7'b0010010;
+            4'd2: digit_font = 7'b1011101;
+            4'd3: digit_font = 7'b1011011;
+            4'd4: digit_font = 7'b0111010;
+            4'd5: digit_font = 7'b1101011;
+            4'd6: digit_font = 7'b1101111;
+            4'd7: digit_font = 7'b1010010;
+            4'd8: digit_font = 7'b1111111;
+            4'd9: digit_font = 7'b1111011;
+            default: digit_font = 7'b0000000;
+        endcase
+    end
+endfunction
 
     // Font lettere 5 x 7
     // Codici: G=0, A=1, M=2, E=3, spazio=4,
