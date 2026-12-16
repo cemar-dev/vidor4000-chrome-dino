@@ -7,7 +7,9 @@ module video_pattern (
     input  logic signed [10:0] ptero_x,
     input  logic       ptero_wing,
     input  logic [15:0] score,
+    input  logic [15:0] high_score,
     input  logic       game_started,
+    input  logic       game_over,
     input  logic signed [10:0] dino_y,
 
     output logic [7:0] red,
@@ -29,15 +31,39 @@ module video_pattern (
     logic ptero_pixel;
 
     logic [19:0] score_bcd;
+    logic [19:0] high_score_bcd;
+
     logic [3:0] digit_value;
     logic [6:0] digit_segments;
     logic score_pixel;
+    logic high_score_pixel;
     logic start_indicator_pixel;
+    logic game_over_pixel;
+    logic hi_label_pixel;
+
+    logic [3:0] overlay_char;
+    logic [4:0] overlay_row;
+
+    logic [3:0] hi_char;
+    logic [4:0] hi_row;
 
     integer digit_index;
     integer digit_x;
     integer digit_y;
 
+    integer hi_digit_index;
+    integer hi_digit_x;
+    integer hi_digit_y;
+
+    integer overlay_index;
+    integer overlay_x;
+    integer overlay_y;
+
+    integer hi_char_index;
+    integer hi_x;
+    integer hi_y;
+
+    // Conversione binario-decimale
     function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
         logic [35:0] work;
         integer i;
@@ -59,6 +85,7 @@ module video_pattern (
         end
     endfunction
 
+    // Font numerico a sette segmenti
     function automatic logic [6:0] digit_font(input logic [3:0] digit);
         begin
             case (digit)
@@ -77,7 +104,150 @@ module video_pattern (
         end
     endfunction
 
+    // Font lettere 5 x 7
+    // Codici: G=0, A=1, M=2, E=3, spazio=4,
+    //         O=5, V=6, R=7, H=8, I=9
+    function automatic logic [4:0] letter_row(
+        input logic [3:0] letter,
+        input logic [2:0] row
+    );
+        begin
+            letter_row = 5'b00000;
+
+            case (letter)
+                4'd0: begin // G
+                    case (row)
+                        0: letter_row = 5'b01110;
+                        1: letter_row = 5'b10001;
+                        2: letter_row = 5'b10000;
+                        3: letter_row = 5'b10111;
+                        4: letter_row = 5'b10001;
+                        5: letter_row = 5'b10001;
+                        6: letter_row = 5'b01110;
+                    endcase
+                end
+
+                4'd1: begin // A
+                    case (row)
+                        0: letter_row = 5'b01110;
+                        1: letter_row = 5'b10001;
+                        2: letter_row = 5'b10001;
+                        3: letter_row = 5'b11111;
+                        4: letter_row = 5'b10001;
+                        5: letter_row = 5'b10001;
+                        6: letter_row = 5'b10001;
+                    endcase
+                end
+
+                4'd2: begin // M
+                    case (row)
+                        0: letter_row = 5'b10001;
+                        1: letter_row = 5'b11011;
+                        2: letter_row = 5'b10101;
+                        3: letter_row = 5'b10101;
+                        4: letter_row = 5'b10001;
+                        5: letter_row = 5'b10001;
+                        6: letter_row = 5'b10001;
+                    endcase
+                end
+
+                4'd3: begin // E
+                    case (row)
+                        0: letter_row = 5'b11111;
+                        1: letter_row = 5'b10000;
+                        2: letter_row = 5'b10000;
+                        3: letter_row = 5'b11110;
+                        4: letter_row = 5'b10000;
+                        5: letter_row = 5'b10000;
+                        6: letter_row = 5'b11111;
+                    endcase
+                end
+
+                4'd5: begin // O
+                    case (row)
+                        0: letter_row = 5'b01110;
+                        1: letter_row = 5'b10001;
+                        2: letter_row = 5'b10001;
+                        3: letter_row = 5'b10001;
+                        4: letter_row = 5'b10001;
+                        5: letter_row = 5'b10001;
+                        6: letter_row = 5'b01110;
+                    endcase
+                end
+
+                4'd6: begin // V
+                    case (row)
+                        0: letter_row = 5'b10001;
+                        1: letter_row = 5'b10001;
+                        2: letter_row = 5'b10001;
+                        3: letter_row = 5'b10001;
+                        4: letter_row = 5'b01010;
+                        5: letter_row = 5'b01010;
+                        6: letter_row = 5'b00100;
+                    endcase
+                end
+
+                4'd7: begin // R
+                    case (row)
+                        0: letter_row = 5'b11110;
+                        1: letter_row = 5'b10001;
+                        2: letter_row = 5'b10001;
+                        3: letter_row = 5'b11110;
+                        4: letter_row = 5'b10100;
+                        5: letter_row = 5'b10010;
+                        6: letter_row = 5'b10001;
+                    endcase
+                end
+
+                4'd8: begin // H
+                    case (row)
+                        0: letter_row = 5'b10001;
+                        1: letter_row = 5'b10001;
+                        2: letter_row = 5'b10001;
+                        3: letter_row = 5'b11111;
+                        4: letter_row = 5'b10001;
+                        5: letter_row = 5'b10001;
+                        6: letter_row = 5'b10001;
+                    endcase
+                end
+
+                4'd9: begin // I
+                    case (row)
+                        0: letter_row = 5'b11111;
+                        1: letter_row = 5'b00100;
+                        2: letter_row = 5'b00100;
+                        3: letter_row = 5'b00100;
+                        4: letter_row = 5'b00100;
+                        5: letter_row = 5'b00100;
+                        6: letter_row = 5'b11111;
+                    endcase
+                end
+
+                default: letter_row = 5'b00000;
+            endcase
+        end
+    endfunction
+
+    // Lettera corrispondente alla posizione nel testo GAME OVER
+    function automatic logic [3:0] game_over_char(input integer index);
+        begin
+            case (index)
+                0: game_over_char = 4'd0; // G
+                1: game_over_char = 4'd1; // A
+                2: game_over_char = 4'd2; // M
+                3: game_over_char = 4'd3; // E
+                4: game_over_char = 4'd4; // spazio
+                5: game_over_char = 4'd5; // O
+                6: game_over_char = 4'd6; // V
+                7: game_over_char = 4'd3; // E
+                8: game_over_char = 4'd7; // R
+                default: game_over_char = 4'd4;
+            endcase
+        end
+    endfunction
+
     always_comb begin
+
         sprite_x = 0;
         sprite_y = 0;
         sprite_row = 22'b0;
@@ -92,17 +262,38 @@ module video_pattern (
         ptero_pixel = 0;
 
         score_bcd = bin_to_bcd(score);
+        high_score_bcd = bin_to_bcd(high_score);
+
         digit_value = 0;
         digit_segments = 0;
         score_pixel = 0;
+        high_score_pixel = 0;
         start_indicator_pixel = 0;
+        game_over_pixel = 0;
+        hi_label_pixel = 0;
+
+        overlay_char = 0;
+        overlay_row = 0;
+        hi_char = 0;
+        hi_row = 0;
 
         digit_index = 0;
         digit_x = 0;
         digit_y = 0;
 
-        // T-Rex: 22 x 24, ingrandito 2x.
-        // dino_y rappresenta il bordo superiore dello sprite.
+        hi_digit_index = 0;
+        hi_digit_x = 0;
+        hi_digit_y = 0;
+
+        overlay_index = 0;
+        overlay_x = 0;
+        overlay_y = 0;
+
+        hi_char_index = 0;
+        hi_x = 0;
+        hi_y = 0;
+
+        // T-Rex: 22 x 24, ingrandito 2x
         if (pixel_x >= 90 && pixel_x < 134 &&
             pixel_y_signed >= dino_y &&
             pixel_y_signed < (dino_y + 11'sd48)) begin
@@ -172,12 +363,12 @@ module video_pattern (
             pixel_y >= 256 && pixel_y <= 263)
             ptero_pixel = 1'b1;
 
-        // Becco lungo
+        // Becco
         if (ptero_rel_x >= 34 && ptero_rel_x <= 39 &&
             pixel_y >= 258 && pixel_y <= 260)
             ptero_pixel = 1'b1;
 
-        // Cresta sulla testa
+        // Cresta
         if (ptero_rel_x >= 27 && ptero_rel_x <= 31 &&
             pixel_y >= 253 && pixel_y <= 256)
             ptero_pixel = 1'b1;
@@ -191,7 +382,7 @@ module video_pattern (
             pixel_y >= 258 && pixel_y <= 264)
             ptero_pixel = 1'b1;
 
-        // Ali: posizione alta
+        // Ali animate
         if (ptero_wing) begin
             if (ptero_rel_x >= 17 && ptero_rel_x <= 20 &&
                 pixel_y >= 241 && pixel_y <= 244)
@@ -209,8 +400,6 @@ module video_pattern (
                 pixel_y >= 256 && pixel_y <= 259)
                 ptero_pixel = 1'b1;
         end
-
-        // Ali: posizione bassa
         else begin
             if (ptero_rel_x >= 17 && ptero_rel_x <= 20 &&
                 pixel_y >= 268 && pixel_y <= 271)
@@ -229,7 +418,7 @@ module video_pattern (
                 ptero_pixel = 1'b1;
         end
 
-        // Punteggio: cinque cifre in alto a destra
+        // Punteggio corrente
         if (pixel_x >= 550 && pixel_x < 610 &&
             pixel_y >= 30 && pixel_y < 48) begin
 
@@ -284,6 +473,96 @@ module video_pattern (
                 score_pixel = 1'b1;
         end
 
+        // Record: seconda riga numerica
+        if (pixel_x >= 550 && pixel_x < 610 &&
+            pixel_y >= 55 && pixel_y < 73) begin
+
+            hi_digit_index = (pixel_x - 550) / 12;
+            hi_digit_x = (pixel_x - 550) % 12;
+            hi_digit_y = pixel_y - 55;
+
+            case (hi_digit_index)
+                0: digit_value = high_score_bcd[19:16];
+                1: digit_value = high_score_bcd[15:12];
+                2: digit_value = high_score_bcd[11:8];
+                3: digit_value = high_score_bcd[7:4];
+                4: digit_value = high_score_bcd[3:0];
+                default: digit_value = 0;
+            endcase
+
+            digit_segments = digit_font(digit_value);
+
+            if (digit_segments[6] &&
+                hi_digit_x >= 2 && hi_digit_x <= 9 &&
+                hi_digit_y >= 1 && hi_digit_y <= 3)
+                high_score_pixel = 1'b1;
+
+            if (digit_segments[5] &&
+                hi_digit_x >= 1 && hi_digit_x <= 3 &&
+                hi_digit_y >= 3 && hi_digit_y <= 8)
+                high_score_pixel = 1'b1;
+
+            if (digit_segments[4] &&
+                hi_digit_x >= 8 && hi_digit_x <= 10 &&
+                hi_digit_y >= 3 && hi_digit_y <= 8)
+                high_score_pixel = 1'b1;
+
+            if (digit_segments[3] &&
+                hi_digit_x >= 2 && hi_digit_x <= 9 &&
+                hi_digit_y >= 8 && hi_digit_y <= 10)
+                high_score_pixel = 1'b1;
+
+            if (digit_segments[2] &&
+                hi_digit_x >= 1 && hi_digit_x <= 3 &&
+                hi_digit_y >= 10 && hi_digit_y <= 15)
+                high_score_pixel = 1'b1;
+
+            if (digit_segments[1] &&
+                hi_digit_x >= 8 && hi_digit_x <= 10 &&
+                hi_digit_y >= 10 && hi_digit_y <= 15)
+                high_score_pixel = 1'b1;
+
+            if (digit_segments[0] &&
+                hi_digit_x >= 2 && hi_digit_x <= 9 &&
+                hi_digit_y >= 15 && hi_digit_y <= 17)
+                high_score_pixel = 1'b1;
+        end
+
+        // Etichetta HI accanto al record
+        if (pixel_x >= 518 && pixel_x < 542 &&
+            pixel_y >= 55 && pixel_y < 73) begin
+
+            hi_char_index = (pixel_x - 518) / 12;
+            hi_x = ((pixel_x - 518) % 12) / 2;
+            hi_y = (pixel_y - 55) / 2;
+
+            if (hi_char_index == 0)
+                hi_char = 4'd8;
+            else
+                hi_char = 4'd9;
+
+            hi_row = letter_row(hi_char, hi_y[2:0]);
+
+            if (hi_x < 5 && hi_row[4-hi_x])
+                hi_label_pixel = 1'b1;
+        end
+
+        // Testo GAME OVER al centro dello schermo
+        if (game_over &&
+            pixel_x >= 212 && pixel_x < 428 &&
+            pixel_y >= 210 && pixel_y < 238) begin
+
+            overlay_index = (pixel_x - 212) / 24;
+            overlay_x = ((pixel_x - 212) % 24) / 4;
+            overlay_y = (pixel_y - 210) / 4;
+
+            overlay_char = game_over_char(overlay_index);
+            overlay_row = letter_row(overlay_char, overlay_y[2:0]);
+
+            if (overlay_x < 5 && overlay_row[4-overlay_x])
+                game_over_pixel = 1'b1;
+        end
+
         // Indicatore stato avvio FPGA
         if (pixel_x >= 20 && pixel_x < 40 &&
             pixel_y >= 30 && pixel_y < 50)
@@ -305,13 +584,22 @@ module video_pattern (
 
             // Elementi grafici
             if (dino_pixel || cactus_pixel ||
-                ptero_pixel || score_pixel) begin
+                ptero_pixel || score_pixel ||
+                high_score_pixel || hi_label_pixel) begin
+
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
             end
 
-            // Indicatore: rosso in attesa, verde dopo il comando DS4
+            // GAME OVER in rosso
+            if (game_over_pixel) begin
+                red   = 8'hC0;
+                green = 8'h00;
+                blue  = 8'h00;
+            end
+
+            // Indicatore: rosso in attesa, verde dopo l'avvio
             if (start_indicator_pixel) begin
                 if (game_started) begin
                     red   = 8'h00;
@@ -325,7 +613,8 @@ module video_pattern (
                 end
             end
 
-        end else begin
+        end
+        else begin
             red   = 8'h00;
             green = 8'h00;
             blue  = 8'h00;
