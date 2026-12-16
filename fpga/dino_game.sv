@@ -33,7 +33,7 @@ module dino_game (
     localparam logic [13:0] PTERO_LIMIT   = 14'd8500;
     localparam logic [13:0] PTERO_OFFSET  = 14'd800;
 
-    logic [3:0] wing_counter;
+    logic [3:0] dino_anim_counter;
     logic [2:0] score_frame_counter;
 
     logic signed [10:0] dino_velocity;
