@@ -34,6 +34,7 @@ module chrome_dino_top (
     wire signed [10:0] cactus_x;
     wire signed [10:0] ptero_x;
     wire ptero_wing;
+    wire [15:0] score;
     wire frame_tick;
 
     video_pll video_pll_inst (
@@ -80,7 +81,8 @@ module chrome_dino_top (
         .frame_tick (frame_tick),
         .cactus_x   (cactus_x),
         .ptero_x    (ptero_x),
-        .ptero_wing (ptero_wing)
+        .ptero_wing (ptero_wing),
+        .score      (score)
     );
 
     // Generatore grafico
