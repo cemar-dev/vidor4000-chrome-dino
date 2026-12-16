@@ -36,6 +36,7 @@ module chrome_dino_top (
     wire signed [10:0] cactus_x;
     wire signed [10:0] ptero_x;
     wire signed [10:0] dino_y;
+    wire dino_run_frame;
 
     wire ptero_wing;
     wire [15:0] score;
