@@ -33,12 +33,13 @@ module video_pattern (
     integer digit_x;
     integer digit_y;
 
+    // Conversione binario-decimale: 16 bit -> 5 cifre BCD
     function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
-        logic [23:0] work;
+        logic [35:0] work;
         integer i;
         integer j;
         begin
-            work = 24'd0;
+            work = 36'd0;
             work[15:0] = value;
 
             for (i = 0; i < 16; i = i + 1) begin
@@ -50,10 +51,11 @@ module video_pattern (
                 work = work << 1;
             end
 
-            bin_to_bcd = work[19:0];
+            bin_to_bcd = work[35:16];
         end
     endfunction
 
+    // Font numerico a sette segmenti
     function automatic logic [6:0] digit_font(input logic [3:0] digit);
         begin
             case (digit)
@@ -200,7 +202,7 @@ module video_pattern (
             pixel_y >= 30 && pixel_y < 48) begin
 
             digit_index = (pixel_x - 550) / 12;
-            digit_x = ((pixel_x - 550) % 12);
+            digit_x = (pixel_x - 550) % 12;
             digit_y = pixel_y - 30;
 
             case (digit_index)
@@ -264,12 +266,14 @@ module video_pattern (
 
         if (video_active) begin
 
+            // Terreno
             if (pixel_y >= 360 && pixel_y <= 361) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
             end
 
+            // Elementi grafici
             if (dino_pixel || cactus_pixel ||
                 ptero_pixel || score_pixel) begin
                 red   = 8'h53;
