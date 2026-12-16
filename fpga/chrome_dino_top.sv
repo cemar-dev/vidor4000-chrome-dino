@@ -93,6 +93,7 @@ module chrome_dino_top (
         .cactus_x     (cactus_x),
         .ptero_x      (ptero_x),
         .ptero_wing   (ptero_wing),
+        .score        (score),
         .red          (red),
         .green        (green),
         .blue         (blue)
