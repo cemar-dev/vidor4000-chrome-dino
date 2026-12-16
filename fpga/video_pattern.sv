@@ -601,7 +601,7 @@ endfunction
             end
 
             // Bordo chiaro originale del pterodattilo
-            if (ptero_light_pixel) begin
+            if (ptero_light_pixel || dino_light_pixel) begin
                 red   = 8'hF7;
                 green = 8'hF7;
                 blue  = 8'hF7;
