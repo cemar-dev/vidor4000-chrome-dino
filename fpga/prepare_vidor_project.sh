@@ -21,6 +21,7 @@ test -f "$PROJECT/project/MKRVIDOR4000_template_mbox_lite.qsf"
 echo "Copia moduli video"
 
 cp "$ROOT"/fpga/*.sv "$PROJECT/rtl/"
+cp "$ROOT"/fpga/*.svh "$PROJECT/rtl/"
 
 echo "Integrazione HDMI e comandi controller"
 
