@@ -7,6 +7,7 @@ module video_pattern (
     input  logic signed [10:0] ptero_x,
     input  logic       ptero_wing,
     input  logic [15:0] score,
+    input  logic       game_started,
 
     output logic [7:0] red,
     output logic [7:0] green,
@@ -28,6 +29,7 @@ module video_pattern (
     logic [3:0] digit_value;
     logic [6:0] digit_segments;
     logic score_pixel;
+    logic start_indicator_pixel;
 
     integer digit_index;
     integer digit_x;
@@ -90,6 +92,8 @@ module video_pattern (
         digit_value = 0;
         digit_segments = 0;
         score_pixel = 0;
+        start_indicator_pixel = 0;
+
         digit_index = 0;
         digit_x = 0;
         digit_y = 0;
@@ -259,6 +263,11 @@ module video_pattern (
                 score_pixel = 1'b1;
         end
 
+        // Indicatore stato avvio FPGA: quadrato 20 x 20
+        if (pixel_x >= 20 && pixel_x < 40 &&
+            pixel_y >= 30 && pixel_y < 50)
+            start_indicator_pixel = 1'b1;
+
         // Sfondo
         red   = 8'hFF;
         green = 8'hFF;
@@ -279,6 +288,20 @@ module video_pattern (
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
+            end
+
+            // Indicatore: rosso in attesa, verde dopo il comando DS4
+            if (start_indicator_pixel) begin
+                if (game_started) begin
+                    red   = 8'h00;
+                    green = 8'hC0;
+                    blue  = 8'h00;
+                end
+                else begin
+                    red   = 8'hC0;
+                    green = 8'h00;
+                    blue  = 8'h00;
+                end
             end
 
         end else begin
