@@ -6,7 +6,8 @@ module dino_game (
 
     output logic signed [10:0] cactus_x,
     output logic signed [10:0] ptero_x,
-    output logic               ptero_wing
+    output logic               ptero_wing,
+    output logic [15:0]        score
 );
 
     localparam integer SCREEN_WIDTH = 640;
@@ -16,16 +17,28 @@ module dino_game (
     localparam integer PTERO_WIDTH  = 40;
 
     logic [3:0] wing_counter;
+    logic [2:0] score_frame_counter;
 
     always_ff @(posedge pixel_clk) begin
 
         if (reset) begin
-            cactus_x    <= SCREEN_WIDTH;
-            ptero_x     <= SCREEN_WIDTH + 210;
-            ptero_wing  <= 1'b0;
-            wing_counter <= 4'd0;
+            cactus_x           <= SCREEN_WIDTH;
+            ptero_x            <= SCREEN_WIDTH + 210;
+            ptero_wing         <= 1'b0;
+            wing_counter       <= 4'd0;
+            score_frame_counter <= 3'd0;
+            score              <= 16'd0;
         end
         else if (frame_tick) begin
+
+            // Punteggio: un punto ogni 6 fotogrammi
+            if (score_frame_counter == 3'd5) begin
+                score_frame_counter <= 3'd0;
+                score <= score + 16'd1;
+            end
+            else begin
+                score_frame_counter <= score_frame_counter + 3'd1;
+            end
 
             // Movimento cactus
             if (cactus_x > -CACTUS_WIDTH)
