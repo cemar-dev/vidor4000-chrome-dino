@@ -67,7 +67,7 @@ module chrome_dino_top (
 
     // Logica di gioco
     dino_game dino_game_inst (
-        .pixel_clk    (serializer_pixel_clk),
+        .pixel_clk    (pixel_clk),
         .reset        (video_reset),
         .frame_tick   (frame_tick),
         .game_start   (game_start),
