@@ -13,9 +13,9 @@ module dino_game (
     output logic              ptero_wing,
     output logic [15:0]       score,
     output logic [15:0]       high_score,
-    output logic signed [10:0] dino_y
+    output logic signed [10:0] dino_y,
+    output logic              dino_run_frame
 );
-
     localparam integer SCREEN_WIDTH = 640;
     localparam integer CACTUS_WIDTH = 24;
     localparam integer PTERO_WIDTH  = 46;
