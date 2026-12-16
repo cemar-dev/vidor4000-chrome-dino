@@ -264,6 +264,7 @@ endfunction
         sprite_y = 0;
         sprite_row = 22'b0;
         dino_pixel = 0;
+        dino_light_pixel = 0;
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
