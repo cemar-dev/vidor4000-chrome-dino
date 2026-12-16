@@ -278,6 +278,9 @@ endfunction
         ptero_sprite_x = 0;
         ptero_sprite_y = 0;
         ptero_sprite_color = 2'b00;
+        trex_sprite_x = 0;
+        trex_sprite_y = 0;
+        trex_sprite_color = 2'b00;
 
         score_bcd = bin_to_bcd(score);
         high_score_bcd = bin_to_bcd(high_score);
