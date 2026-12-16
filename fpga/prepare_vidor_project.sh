@@ -22,7 +22,7 @@ echo "Copia moduli video"
 
 cp "$ROOT"/fpga/*.sv "$PROJECT/rtl/"
 
-echo "Integrazione HDMI e comando di avvio"
+echo "Integrazione HDMI e comandi controller"
 
 python3 - "$PROJECT/rtl/MKRVIDOR4000_template_mbox_top.v" <<'PY'
 import sys
@@ -42,6 +42,9 @@ chrome_dino_top dino_video (
 
     // D0: avvio partita dal controller DS4
     .game_start (bMKR_D[0]),
+
+    // D1: salto del dinosauro
+    .game_jump  (bMKR_D[1]),
 
     .oHDMI_TX   (oHDMI_TX),
     .oHDMI_CLK  (oHDMI_CLK),
@@ -74,7 +77,10 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/video_timing.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/video_pattern.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/hdmi_tx.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/dino_game.sv
+
+# Pull-up ingressi controller
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[0]}
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[1]}
 EOF
 
 echo "Integrazione Vidor completata"
