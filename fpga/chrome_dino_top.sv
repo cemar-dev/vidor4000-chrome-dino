@@ -81,6 +81,7 @@ module chrome_dino_top (
         .score        (score),
         .high_score   (high_score),
         .dino_y       (dino_y)
+        .dino_run_frame (dino_run_frame)
     );
 
     video_pattern video_pattern_inst (
