@@ -35,7 +35,10 @@ module video_pattern (
     logic [5:0] ptero_sprite_x;
     logic [5:0] ptero_sprite_y;
     logic [1:0] ptero_sprite_color;
-
+    logic [5:0] trex_sprite_x;
+    logic [5:0] trex_sprite_y;
+    logic [1:0] trex_sprite_color;
+    
     logic [19:0] score_bcd;
     logic [19:0] high_score_bcd;
 
