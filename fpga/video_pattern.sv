@@ -365,15 +365,16 @@ endfunction
             cactus_pixel = 1'b1;
 
         // Pterodattilo originale Chrome Dino: 46 x 40 pixel
-        ptero_sprite_x =
+        ptero_rel_x =
             $signed({1'b0, pixel_x}) - ptero_x;
 
-        ptero_sprite_y = pixel_y - 10'd241;
+        if (ptero_rel_x >= 0 &&
+            ptero_rel_x < 46 &&
+            pixel_y >= 241 &&
+            pixel_y < 281) begin
 
-        if (ptero_sprite_x < 6'd46 &&
-            ptero_sprite_y < 6'd40 &&
-            ptero_sprite_x >= 0 &&
-            pixel_y >= 241 && pixel_y < 281) begin
+            ptero_sprite_x = ptero_rel_x[5:0];
+            ptero_sprite_y = pixel_y - 10'd241;
 
             ptero_sprite_color =
                 ptero_sprite_pixel(
