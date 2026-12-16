@@ -149,7 +149,9 @@ module dino_game (
             ptero_x <= SCREEN_WIDTH + 210;
             ptero_active <= 1'b0;
             ptero_wing <= 1'b0;
-
+            dino_anim_counter <= 4'd0;
+            dino_run_frame <= 1'b0;
+            
             wing_counter <= 4'd0;
             score_frame_counter <= 3'd0;
 
