@@ -1,4 +1,3 @@
-
 module dino_game (
     input  logic              pixel_clk,
     input  logic              reset,
@@ -8,7 +7,14 @@ module dino_game (
 
     output logic              game_started,
     output logic              game_over,
-    output logic signed [10:0] cactus_x,
+
+    output logic signed [10:0] cactus_x0,
+    output logic signed [10:0] cactus_x1,
+    output logic signed [10:0] cactus_x2,
+    output logic [1:0]         cactus_kind0,
+    output logic [1:0]         cactus_kind1,
+    output logic [1:0]         cactus_kind2,
+
     output logic signed [10:0] ptero_x,
     output logic              ptero_wing,
     output logic [15:0]       score,
@@ -17,17 +23,11 @@ module dino_game (
     output logic              dino_run_frame
 );
     localparam integer SCREEN_WIDTH = 640;
-    localparam integer CACTUS_WIDTH = 24;
     localparam integer PTERO_WIDTH  = 46;
-
     localparam integer GROUND_Y     = 312;
     localparam integer JUMP_SPEED   = -16;
     localparam integer GRAVITY      = 1;
 
-    // Velocita' in millesimi di pixel per frame.
-    // 6000 = 6.0 pixel/frame
-    // 13000 = 13.0 pixel/frame
-    // 8500 = 8.5 pixel/frame
     localparam logic [13:0] INITIAL_SPEED = 14'd6000;
     localparam logic [13:0] MAX_SPEED     = 14'd13000;
     localparam logic [13:0] PTERO_LIMIT   = 14'd8500;
@@ -41,88 +41,108 @@ module dino_game (
     logic jump_pending;
     logic is_jumping;
 
-    // Velocita' dinamica
     logic [13:0] terrain_speed_milli;
     logic [13:0] ptero_speed_milli;
-
     logic [3:0] terrain_speed_whole;
     logic [9:0] terrain_speed_fraction;
-
     logic [4:0] ptero_speed_whole;
     logic [9:0] ptero_speed_fraction;
 
-    // Accumulatori per conservare le frazioni di pixel
     logic [9:0] cactus_fraction;
     logic [9:0] ptero_fraction;
-
     logic [10:0] cactus_fraction_sum;
     logic [10:0] ptero_fraction_sum;
 
     logic ptero_active;
-
-    // Generatore casuale LFSR
     logic [15:0] random_lfsr;
 
-    // Sincronizzazione comando START
-    logic game_start_meta;
-    logic game_start_sync;
-    logic game_start_prev;
+    logic game_start_meta, game_start_sync, game_start_prev;
     logic game_start_armed;
+    logic game_jump_meta, game_jump_sync, game_jump_prev;
 
-    // Sincronizzazione comando JUMP
-    logic game_jump_meta;
-    logic game_jump_sync;
-    logic game_jump_prev;
-
-    // Collisioni
     logic cactus_collision;
     logic ptero_collision;
 
-    // Calcolo velocita' intera e frazionaria
+    logic signed [10:0] cactus_pos [0:2];
+    logic [1:0] cactus_kind [0:2];
+    logic [6:0] cactus_width [0:2];
+
+    logic [10:0] cactus_gap_min;
+    logic [10:0] cactus_rightmost;
+    logic [1:0] cactus_new_kind;
+    logic [1:0] leftmost_index_comb;
+    integer i;
+
+    assign cactus_x0 = cactus_pos[0];
+    assign cactus_x1 = cactus_pos[1];
+    assign cactus_x2 = cactus_pos[2];
+    assign cactus_kind0 = cactus_kind[0];
+    assign cactus_kind1 = cactus_kind[1];
+    assign cactus_kind2 = cactus_kind[2];
+
     always_comb begin
-        terrain_speed_whole =
-            terrain_speed_milli / 14'd1000;
+        terrain_speed_whole = terrain_speed_milli / 14'd1000;
+        terrain_speed_fraction = terrain_speed_milli % 14'd1000;
+        ptero_speed_whole = ptero_speed_milli / 14'd1000;
+        ptero_speed_fraction = ptero_speed_milli % 14'd1000;
 
-        terrain_speed_fraction =
-            terrain_speed_milli % 14'd1000;
+        cactus_fraction_sum = {1'b0, cactus_fraction} +
+                              {1'b0, terrain_speed_fraction};
+        ptero_fraction_sum = {1'b0, ptero_fraction} +
+                             {1'b0, ptero_speed_fraction};
 
-        ptero_speed_whole =
-            ptero_speed_milli / 14'd1000;
+        // Altezza dei tre tipi: lo sprite occupa 50 pixel verticali.
+        // La larghezza dipende dal tipo: 25, 49 o 68 pixel.
+        for (integer n = 0; n < 3; n = n + 1) begin
+            case (cactus_kind[n])
+                2'd1: cactus_width[n] = 7'd25;
+                2'd2: cactus_width[n] = 7'd49;
+                default: cactus_width[n] = 7'd68;
+            endcase
+        end
 
-        ptero_speed_fraction =
-            ptero_speed_milli % 14'd1000;
+        cactus_collision = 1'b0;
+        for (integer n = 0; n < 3; n = n + 1) begin
+            if ((cactus_pos[n] < 11'sd134) &&
+                ((cactus_pos[n] + $signed({4'd0, cactus_width[n]})) > 11'sd90) &&
+                (dino_y < 11'sd360) &&
+                ((dino_y + 11'sd48) > 11'sd310))
+                cactus_collision = 1'b1;
+        end
 
-        cactus_fraction_sum =
-            {1'b0, cactus_fraction} +
-            {1'b0, terrain_speed_fraction};
-
-        ptero_fraction_sum =
-            {1'b0, ptero_fraction} +
-            {1'b0, ptero_speed_fraction};
-
-        // Collisione con cactus
-        cactus_collision =
-            (cactus_x < 11'sd134) &&
-            ((cactus_x + 11'sd24) > 11'sd90) &&
-            (dino_y < 11'sd360) &&
-            ((dino_y + 11'sd48) > 11'sd316);
-
-        // Collisione con pterodattilo
         ptero_collision =
             ptero_active &&
             (ptero_x < 11'sd134) &&
             ((ptero_x + PTERO_WIDTH) > 11'sd90) &&
             (dino_y < 11'sd287) &&
             ((dino_y + 11'sd48) > 11'sd241);
+
+        // 33 frame circa per completare il salto. Il margine aggiuntivo
+        // permette al dinosauro di atterrare prima del gruppo successivo.
+        cactus_gap_min = (({18'd0, terrain_speed_milli} * 32'd33) /
+                          32'd1000) + 32'd90;
+
+        leftmost_index_comb = 2'd0;
+        if (cactus_pos[1] < cactus_pos[leftmost_index_comb])
+            leftmost_index_comb = 2'd1;
+        if (cactus_pos[2] < cactus_pos[leftmost_index_comb])
+            leftmost_index_comb = 2'd2;
+
+        cactus_rightmost = 11'd640;
+        for (integer n = 0; n < 3; n = n + 1) begin
+            if ((n != leftmost_index_comb) &&
+                (cactus_pos[n] + $signed({4'd0, cactus_width[n]})) >
+                $signed(cactus_rightmost))
+                cactus_rightmost =
+                    cactus_pos[n] + $signed({4'd0, cactus_width[n]});
+        end
     end
 
-    // Sincronizzatori ingressi
     always_ff @(posedge pixel_clk) begin
         if (reset) begin
             game_start_meta <= 1'b1;
             game_start_sync <= 1'b1;
             game_start_prev <= 1'b1;
-
             game_jump_meta <= 1'b1;
             game_jump_sync <= 1'b1;
             game_jump_prev <= 1'b1;
@@ -131,89 +151,79 @@ module dino_game (
             game_start_meta <= game_start;
             game_start_sync <= game_start_meta;
             game_start_prev <= game_start_sync;
-
             game_jump_meta <= game_jump;
             game_jump_sync <= game_jump_meta;
             game_jump_prev <= game_jump_sync;
         end
     end
 
-    // Gestione completa della partita
     always_ff @(posedge pixel_clk) begin
-
         if (reset) begin
             game_start_armed <= 1'b0;
             game_started <= 1'b0;
             game_over <= 1'b0;
 
-            cactus_x <= SCREEN_WIDTH;
-            ptero_x <= SCREEN_WIDTH + 210;
+            cactus_pos[0] <= 11'sd640;
+            cactus_pos[1] <= 11'sd1120;
+            cactus_pos[2] <= 11'sd1600;
+            cactus_kind[0] <= 2'd1;
+            cactus_kind[1] <= 2'd2;
+            cactus_kind[2] <= 2'd3;
+
+            ptero_x <= 11'sd850;
             ptero_active <= 1'b0;
             ptero_wing <= 1'b0;
             dino_anim_counter <= 4'd0;
             dino_run_frame <= 1'b0;
-            
             wing_counter <= 4'd0;
             score_frame_counter <= 3'd0;
-
             score <= 16'd0;
             high_score <= 16'd0;
-
             terrain_speed_milli <= INITIAL_SPEED;
             ptero_speed_milli <= 14'd0;
-
             cactus_fraction <= 10'd0;
             ptero_fraction <= 10'd0;
-
             random_lfsr <= 16'hACE1;
-
             dino_y <= GROUND_Y;
             dino_velocity <= 11'sd0;
             jump_pending <= 1'b0;
             is_jumping <= 1'b0;
         end
         else begin
-
-            // Avvio iniziale: fronte HIGH -> LOW su D0
             if (game_start_sync)
                 game_start_armed <= 1'b1;
 
-            if (game_start_armed &&
-                !game_start_sync &&
-                game_start_prev &&
-                !game_started) begin
-
+            if (game_start_armed && !game_start_sync &&
+                game_start_prev && !game_started) begin
                 game_started <= 1'b1;
                 game_start_armed <= 1'b0;
             end
 
-            // Pressione X su D1
             if (game_jump_prev && !game_jump_sync) begin
-
-                // Riavvio dopo Game Over
                 if (game_over) begin
                     game_over <= 1'b0;
                     game_started <= 1'b1;
-
                     score <= 16'd0;
                     score_frame_counter <= 3'd0;
 
-                    cactus_x <= SCREEN_WIDTH;
-                    ptero_x <= SCREEN_WIDTH + 210;
+                    cactus_pos[0] <= 11'sd640;
+                    cactus_pos[1] <= 11'sd1120;
+                    cactus_pos[2] <= 11'sd1600;
+                    cactus_kind[0] <= 2'd1;
+                    cactus_kind[1] <= 2'd2;
+                    cactus_kind[2] <= 2'd3;
+
+                    ptero_x <= 11'sd850;
                     ptero_active <= 1'b0;
                     ptero_wing <= 1'b0;
                     wing_counter <= 4'd0;
                     dino_anim_counter <= 4'd0;
                     dino_run_frame <= 1'b0;
-
                     terrain_speed_milli <= INITIAL_SPEED;
                     ptero_speed_milli <= 14'd0;
-
                     cactus_fraction <= 10'd0;
                     ptero_fraction <= 10'd0;
-
                     random_lfsr <= 16'hACE1;
-
                     dino_y <= GROUND_Y;
                     dino_velocity <= 11'sd0;
                     jump_pending <= 1'b0;
@@ -224,61 +234,43 @@ module dino_game (
                 end
             end
 
-            // Aggiornamento del gioco
             if (frame_tick && game_started && !game_over) begin
-
-                // Generatore casuale
                 random_lfsr <= {
                     random_lfsr[14:0],
-                    random_lfsr[15] ^
-                    random_lfsr[13] ^
-                    random_lfsr[12] ^
-                    random_lfsr[10]
+                    random_lfsr[15] ^ random_lfsr[13] ^
+                    random_lfsr[12] ^ random_lfsr[10]
                 };
 
-                // Controllo collisioni
                 if (cactus_collision || ptero_collision) begin
-
                     game_over <= 1'b1;
                     jump_pending <= 1'b0;
-
                     if (score > high_score)
                         high_score <= score;
-
                 end
                 else begin
-
-                    // Incremento graduale velocita' terreno
                     if (terrain_speed_milli < MAX_SPEED)
-                        terrain_speed_milli <=
-                            terrain_speed_milli + 14'd1;
+                        terrain_speed_milli <= terrain_speed_milli + 14'd1;
 
-                    // Animazione corsa T-Rex
                     if (!is_jumping) begin
                         if (dino_anim_counter == 4'd5) begin
                             dino_anim_counter <= 4'd0;
                             dino_run_frame <= ~dino_run_frame;
                         end
-                        else begin
-                            dino_anim_counter <= dino_anim_counter + 1'b1;
-                        end
+                        else dino_anim_counter <= dino_anim_counter + 1'b1;
                     end
                     else begin
                         dino_anim_counter <= 4'd0;
                         dino_run_frame <= 1'b0;
                     end
 
-                    // Fisica dinosauro
                     if (jump_pending && !is_jumping) begin
                         dino_velocity <= JUMP_SPEED;
                         is_jumping <= 1'b1;
                         jump_pending <= 1'b0;
                     end
                     else if (is_jumping) begin
-
                         dino_y <= dino_y + dino_velocity;
                         dino_velocity <= dino_velocity + GRAVITY;
-
                         if (dino_y + dino_velocity >= GROUND_Y) begin
                             dino_y <= GROUND_Y;
                             dino_velocity <= 11'sd0;
@@ -286,101 +278,81 @@ module dino_game (
                         end
                     end
 
-                    // Punteggio
                     if (score_frame_counter == 3'd5) begin
                         score_frame_counter <= 3'd0;
                         score <= score + 16'd1;
                     end
-                    else begin
-                        score_frame_counter <=
-                            score_frame_counter + 1'b1;
-                    end
+                    else score_frame_counter <= score_frame_counter + 1'b1;
 
-                    // Cactus: velocita' uguale al terreno
-                    if (cactus_x > -CACTUS_WIDTH) begin
-
-                        if (cactus_fraction_sum >= 11'd1000) begin
-                            cactus_fraction <=
-                                cactus_fraction_sum - 11'd1000;
-
-                            cactus_x <= cactus_x -
-                                $signed({7'd0, terrain_speed_whole}) -
-                                11'sd1;
-                        end
-                        else begin
-                            cactus_fraction <=
-                                cactus_fraction_sum[9:0];
-
-                            cactus_x <= cactus_x -
+                    // Tutti i gruppi scorrono alla velocità del terreno.
+                    for (i = 0; i < 3; i = i + 1) begin
+                        if (cactus_fraction_sum >= 11'd1000)
+                            cactus_pos[i] <= cactus_pos[i] -
+                                $signed({7'd0, terrain_speed_whole}) - 11'sd1;
+                        else
+                            cactus_pos[i] <= cactus_pos[i] -
                                 $signed({7'd0, terrain_speed_whole});
-                        end
                     end
-                    else begin
-                        cactus_x <= SCREEN_WIDTH;
-                        cactus_fraction <= 10'd0;
+                    if (cactus_fraction_sum >= 11'd1000)
+                        cactus_fraction <= cactus_fraction_sum - 11'd1000;
+                    else
+                        cactus_fraction <= cactus_fraction_sum[9:0];
+
+                    // Trova il gruppo più arretrato (più a sinistra).
+                    // Quando esce, lo ricolloca dopo il gruppo più a destra.
+                    if (cactus_pos[leftmost_index_comb] <
+                        -$signed({4'd0, cactus_width[leftmost_index_comb]})) begin
+                        cactus_pos[leftmost_index_comb] <=
+                            cactus_rightmost + $signed(cactus_gap_min) +
+                            (random_lfsr[3:0] * 11'd12);
+
+                        case (random_lfsr[5:4])
+                            2'b00, 2'b01: cactus_kind[leftmost_index_comb] <= 2'd1;
+                            2'b10:         cactus_kind[leftmost_index_comb] <= 2'd2;
+                            default:       cactus_kind[leftmost_index_comb] <= 2'd3;
+                        endcase
                     end
 
-                    // Pterodattilo: compare solo da velocita' 8.5
+                    // Pterodattilo: logica originale mantenuta.
                     if (!ptero_active) begin
-
-                        ptero_x <= SCREEN_WIDTH + 210;
+                        ptero_x <= 11'sd850;
                         ptero_fraction <= 10'd0;
-
                         if (terrain_speed_milli >= PTERO_LIMIT) begin
-
                             ptero_active <= 1'b1;
-
-                            // Variazione casuale +/- 0.8
                             if (random_lfsr[0])
-                                ptero_speed_milli <=
-                                    terrain_speed_milli +
-                                    PTERO_OFFSET;
+                                ptero_speed_milli <= terrain_speed_milli + PTERO_OFFSET;
                             else
-                                ptero_speed_milli <=
-                                    terrain_speed_milli -
-                                    PTERO_OFFSET;
-
-                            ptero_x <= SCREEN_WIDTH + 210;
+                                ptero_speed_milli <= terrain_speed_milli - PTERO_OFFSET;
+                            ptero_x <= 11'sd850;
                         end
                     end
                     else begin
-
                         if (ptero_x > -PTERO_WIDTH) begin
-
                             if (ptero_fraction_sum >= 11'd1000) begin
-                                ptero_fraction <=
-                                    ptero_fraction_sum - 11'd1000;
-
+                                ptero_fraction <= ptero_fraction_sum - 11'd1000;
                                 ptero_x <= ptero_x -
-                                    $signed({6'd0, ptero_speed_whole}) -
-                                    11'sd1;
+                                    $signed({6'd0, ptero_speed_whole}) - 11'sd1;
                             end
                             else begin
-                                ptero_fraction <=
-                                    ptero_fraction_sum[9:0];
-
+                                ptero_fraction <= ptero_fraction_sum[9:0];
                                 ptero_x <= ptero_x -
                                     $signed({6'd0, ptero_speed_whole});
                             end
                         end
                         else begin
                             ptero_active <= 1'b0;
-                            ptero_x <= SCREEN_WIDTH + 210;
+                            ptero_x <= 11'sd850;
                             ptero_fraction <= 10'd0;
                         end
                     end
 
-                    // Animazione ali
                     if (wing_counter == 4'd7) begin
                         wing_counter <= 4'd0;
                         ptero_wing <= ~ptero_wing;
                     end
-                    else begin
-                        wing_counter <= wing_counter + 1'b1;
-                    end
+                    else wing_counter <= wing_counter + 1'b1;
                 end
             end
         end
     end
-
 endmodule
