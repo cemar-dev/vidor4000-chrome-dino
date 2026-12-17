@@ -1,3 +1,4 @@
+
 module dino_game (
     input  logic              pixel_clk,
     input  logic              reset,
@@ -8,9 +9,9 @@ module dino_game (
     output logic              game_started,
     output logic              game_over,
 
-    output logic signed [10:0] cactus_x0,
-    output logic signed [10:0] cactus_x1,
-    output logic signed [10:0] cactus_x2,
+    output logic signed [11:0] cactus_x0,
+    output logic signed [11:0] cactus_x1,
+    output logic signed [11:0] cactus_x2,
     output logic [1:0]         cactus_kind0,
     output logic [1:0]         cactus_kind1,
     output logic [1:0]         cactus_kind2,
@@ -63,13 +64,12 @@ module dino_game (
     logic cactus_collision;
     logic ptero_collision;
 
-    logic signed [10:0] cactus_pos [0:2];
+    logic signed [11:0] cactus_pos [0:2];
     logic [1:0] cactus_kind [0:2];
     logic [6:0] cactus_width [0:2];
 
     logic [10:0] cactus_gap_min;
-    logic [10:0] cactus_rightmost;
-    logic [1:0] cactus_new_kind;
+    logic signed [11:0] cactus_rightmost;
     logic [1:0] leftmost_index_comb;
     integer i;
 
@@ -103,8 +103,8 @@ module dino_game (
 
         cactus_collision = 1'b0;
         for (integer n = 0; n < 3; n = n + 1) begin
-            if ((cactus_pos[n] < 11'sd134) &&
-                ((cactus_pos[n] + $signed({4'd0, cactus_width[n]})) > 11'sd90) &&
+            if ((cactus_pos[n] < 12'sd134) &&
+                ((cactus_pos[n] + $signed({5'd0, cactus_width[n]})) > 12'sd90) &&
                 (dino_y < 11'sd360) &&
                 ((dino_y + 11'sd48) > 11'sd310))
                 cactus_collision = 1'b1;
@@ -117,8 +117,8 @@ module dino_game (
             (dino_y < 11'sd287) &&
             ((dino_y + 11'sd48) > 11'sd241);
 
-        // 33 frame circa per completare il salto. Il margine aggiuntivo
-        // permette al dinosauro di atterrare prima del gruppo successivo.
+        // 33 frame circa per completare il salto.
+        // Il margine aggiuntivo permette l'atterraggio.
         cactus_gap_min = (({18'd0, terrain_speed_milli} * 32'd33) /
                           32'd1000) + 32'd90;
 
@@ -128,13 +128,13 @@ module dino_game (
         if (cactus_pos[2] < cactus_pos[leftmost_index_comb])
             leftmost_index_comb = 2'd2;
 
-        cactus_rightmost = 11'd640;
+        cactus_rightmost = 12'sd640;
         for (integer n = 0; n < 3; n = n + 1) begin
             if ((n != leftmost_index_comb) &&
-                (cactus_pos[n] + $signed({4'd0, cactus_width[n]})) >
-                $signed(cactus_rightmost))
+                (cactus_pos[n] + $signed({5'd0, cactus_width[n]})) >
+                cactus_rightmost)
                 cactus_rightmost =
-                    cactus_pos[n] + $signed({4'd0, cactus_width[n]});
+                    cactus_pos[n] + $signed({5'd0, cactus_width[n]});
         end
     end
 
@@ -163,9 +163,9 @@ module dino_game (
             game_started <= 1'b0;
             game_over <= 1'b0;
 
-            cactus_pos[0] <= 11'sd640;
-            cactus_pos[1] <= 11'sd1120;
-            cactus_pos[2] <= 11'sd1600;
+            cactus_pos[0] <= 12'sd640;
+            cactus_pos[1] <= 12'sd1120;
+            cactus_pos[2] <= 12'sd1600;
             cactus_kind[0] <= 2'd1;
             cactus_kind[1] <= 2'd2;
             cactus_kind[2] <= 2'd3;
@@ -206,9 +206,9 @@ module dino_game (
                     score <= 16'd0;
                     score_frame_counter <= 3'd0;
 
-                    cactus_pos[0] <= 11'sd640;
-                    cactus_pos[1] <= 11'sd1120;
-                    cactus_pos[2] <= 11'sd1600;
+                    cactus_pos[0] <= 12'sd640;
+                    cactus_pos[1] <= 12'sd1120;
+                    cactus_pos[2] <= 12'sd1600;
                     cactus_kind[0] <= 2'd1;
                     cactus_kind[1] <= 2'd2;
                     cactus_kind[2] <= 2'd3;
@@ -288,23 +288,26 @@ module dino_game (
                     for (i = 0; i < 3; i = i + 1) begin
                         if (cactus_fraction_sum >= 11'd1000)
                             cactus_pos[i] <= cactus_pos[i] -
-                                $signed({7'd0, terrain_speed_whole}) - 11'sd1;
+                                $signed({8'd0, terrain_speed_whole}) - 12'sd1;
                         else
                             cactus_pos[i] <= cactus_pos[i] -
-                                $signed({7'd0, terrain_speed_whole});
+                                $signed({8'd0, terrain_speed_whole});
                     end
+
                     if (cactus_fraction_sum >= 11'd1000)
                         cactus_fraction <= cactus_fraction_sum - 11'd1000;
                     else
                         cactus_fraction <= cactus_fraction_sum[9:0];
 
-                    // Trova il gruppo più arretrato (più a sinistra).
+                    // Trova il gruppo più a sinistra.
                     // Quando esce, lo ricolloca dopo il gruppo più a destra.
                     if (cactus_pos[leftmost_index_comb] <
-                        -$signed({4'd0, cactus_width[leftmost_index_comb]})) begin
+                        -$signed({5'd0, cactus_width[leftmost_index_comb]})) begin
+
                         cactus_pos[leftmost_index_comb] <=
-                            cactus_rightmost + $signed(cactus_gap_min) +
-                            (random_lfsr[3:0] * 11'd12);
+                            cactus_rightmost +
+                            $signed({1'b0, cactus_gap_min}) +
+                            (random_lfsr[3:0] * 12'd12);
 
                         case (random_lfsr[5:4])
                             2'b00, 2'b01: cactus_kind[leftmost_index_comb] <= 2'd1;
