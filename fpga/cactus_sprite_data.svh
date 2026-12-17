@@ -1,5 +1,4 @@
-
-// Original Chrome Dino large cactus sprites.
+// Original Chrome Dino large cactus sprites extracted from offline-sprite-1x.png.
 // Pixel codes: 00 transparent, 01 dark gray, 10 light outline.
 // Kinds: 1=single (25x50), 2=double (49x50), 3=triple (68x50).
 function automatic logic [1:0] cactus_sprite_pixel(
@@ -23,19 +22,19 @@ function automatic logic [1:0] cactus_sprite_pixel(
                         6'd6: row_bits = 136'h00000000000000000000002A0255560000;
                         6'd7: row_bits = 136'h0000000000000000000000958255560000;
                         6'd8: row_bits = 136'h0000000000000000000002556255560000;
-                        6'd26: row_bits = 136'h002A9555A955A55625556255A55A556256;
-                        6'd27: row_bits = 136'h0000955555562556A5556A55A55A556256;
-                        6'd28: row_bits = 136'h000095555558255555555556255A556256;
-                        6'd29: row_bits = 136'h000095555560295555555558255A556256;
-                        6'd30: row_bits = 136'h0000955555800255555555602555556256;
-                        6'd31: row_bits = 136'h00009555AA00009555556A800955556256;
-                        6'd32: row_bits = 136'h0000955580000025555560000255556256;
-                        6'd33: row_bits = 136'h000095558000000AA55560000095556256;
-                        6'd34: row_bits = 136'h000095558000000025556000002A556256;
-                        6'd35: row_bits = 136'h0000955580000000255560000002556256;
-                        6'd36: row_bits = 136'h0000955580000000255560000002556256;
-                        6'd37: row_bits = 136'h0000955580000000255560000002556256;
-                        6'd38: row_bits = 136'h0000955580000000255560000002556256;
+                        6'd9: row_bits = 136'h0000000000000000000002556255560000;
+                        6'd10: row_bits = 136'h0000000000000000000002556255560000;
+                        6'd11: row_bits = 136'h00000000000000000000025562555602A0;
+                        6'd12: row_bits = 136'h0000000000000000000002556255560958;
+                        6'd13: row_bits = 136'h0000000000000000000002556255562556;
+                        6'd14: row_bits = 136'h0000000000000000000002556255562556;
+                        6'd15: row_bits = 136'h0000000000000000000002556255562556;
+                        6'd16: row_bits = 136'h0000000000000000000002556255562556;
+                        6'd17: row_bits = 136'h0000000000000000000002556255562556;
+                        6'd18: row_bits = 136'h0000000000000000000002556255562556;
+                        6'd19: row_bits = 136'h0000000000000000000002556255562556;
+                        6'd20: row_bits = 136'h0000000000000000000002556A55562556;
+                        6'd21: row_bits = 136'h0000000000000000000002555555562556;
                         6'd22: row_bits = 136'h0000000000000000000002555555562556;
                         6'd23: row_bits = 136'h0000000000000000000000955555562556;
                         6'd24: row_bits = 136'h0000000000000000000000055555562556;
@@ -69,7 +68,6 @@ function automatic logic [1:0] cactus_sprite_pixel(
                     cactus_sprite_pixel = row_bits[49 - x*2 -: 2];
                 end else cactus_sprite_pixel = 2'b00;
             end
-
             2'd2: begin
                 if (x < 7'd49 && y < 6'd50) begin
                     case (y)
@@ -128,7 +126,6 @@ function automatic logic [1:0] cactus_sprite_pixel(
                     cactus_sprite_pixel = row_bits[97 - x*2 -: 2];
                 end else cactus_sprite_pixel = 2'b00;
             end
-
             2'd3: begin
                 if (x < 7'd68 && y < 6'd50) begin
                     case (y)
@@ -187,7 +184,6 @@ function automatic logic [1:0] cactus_sprite_pixel(
                     cactus_sprite_pixel = row_bits[135 - x*2 -: 2];
                 end else cactus_sprite_pixel = 2'b00;
             end
-
             default: cactus_sprite_pixel = 2'b00;
         endcase
     end
