@@ -3,9 +3,9 @@ module video_pattern (
     input  logic [9:0] pixel_x,
     input  logic [9:0] pixel_y,
     input  logic       video_active,
-    input  logic signed [10:0] cactus_x0,
-    input  logic signed [10:0] cactus_x1,
-    input  logic signed [10:0] cactus_x2,
+    input  logic signed [11:0] cactus_x0,
+    input  logic signed [11:0] cactus_x1,
+    input  logic signed [11:0] cactus_x2,
     input  logic [1:0] cactus_kind0,
     input  logic [1:0] cactus_kind1,
     input  logic [1:0] cactus_kind2,
@@ -31,9 +31,9 @@ module video_pattern (
 
     logic signed [11:0] pixel_y_signed;
 
-    logic signed [10:0] cactus_rel_x0;
-    logic signed [10:0] cactus_rel_x1;
-    logic signed [10:0] cactus_rel_x2;
+    logic signed [12:0] cactus_rel_x0;
+    logic signed [12:0] cactus_rel_x1;
+    logic signed [12:0] cactus_rel_x2;
     logic cactus_dark_pixel;
     logic cactus_light_pixel;
     logic [6:0] cactus_sprite_x;
@@ -50,7 +50,7 @@ module video_pattern (
     logic [5:0] trex_sprite_x;
     logic [5:0] trex_sprite_y;
     logic [1:0] trex_sprite_color;
-    
+
     logic [19:0] score_bcd;
     logic [19:0] high_score_bcd;
 
@@ -83,6 +83,7 @@ module video_pattern (
     integer hi_char_index;
     integer hi_x;
     integer hi_y;
+
     `include "ptero_sprite_data.svh"
     `include "trex_sprite_data.svh"
     `include "cactus_sprite_data.svh"
@@ -110,23 +111,23 @@ module video_pattern (
     endfunction
 
     // Font numerico a sette segmenti
-function automatic logic [6:0] digit_font(input logic [3:0] digit);
-    begin
-        case (digit)
-            4'd0: digit_font = 7'b1110111;
-            4'd1: digit_font = 7'b0010010;
-            4'd2: digit_font = 7'b1011101;
-            4'd3: digit_font = 7'b1011011;
-            4'd4: digit_font = 7'b0111010;
-            4'd5: digit_font = 7'b1101011;
-            4'd6: digit_font = 7'b1101111;
-            4'd7: digit_font = 7'b1010010;
-            4'd8: digit_font = 7'b1111111;
-            4'd9: digit_font = 7'b1111011;
-            default: digit_font = 7'b0000000;
-        endcase
-    end
-endfunction
+    function automatic logic [6:0] digit_font(input logic [3:0] digit);
+        begin
+            case (digit)
+                4'd0: digit_font = 7'b1110111;
+                4'd1: digit_font = 7'b0010010;
+                4'd2: digit_font = 7'b1011101;
+                4'd3: digit_font = 7'b1011011;
+                4'd4: digit_font = 7'b0111010;
+                4'd5: digit_font = 7'b1101011;
+                4'd6: digit_font = 7'b1101111;
+                4'd7: digit_font = 7'b1010010;
+                4'd8: digit_font = 7'b1111111;
+                4'd9: digit_font = 7'b1111011;
+                default: digit_font = 7'b0000000;
+            endcase
+        end
+    endfunction
 
     // Font lettere 5 x 7
     // Codici: G=0, A=1, M=2, E=3, spazio=4,
@@ -139,7 +140,7 @@ endfunction
             letter_row = 5'b00000;
 
             case (letter)
-                4'd0: begin // G
+                4'd0: begin
                     case (row)
                         0: letter_row = 5'b01110;
                         1: letter_row = 5'b10001;
@@ -151,7 +152,7 @@ endfunction
                     endcase
                 end
 
-                4'd1: begin // A
+                4'd1: begin
                     case (row)
                         0: letter_row = 5'b01110;
                         1: letter_row = 5'b10001;
@@ -163,7 +164,7 @@ endfunction
                     endcase
                 end
 
-                4'd2: begin // M
+                4'd2: begin
                     case (row)
                         0: letter_row = 5'b10001;
                         1: letter_row = 5'b11011;
@@ -175,7 +176,7 @@ endfunction
                     endcase
                 end
 
-                4'd3: begin // E
+                4'd3: begin
                     case (row)
                         0: letter_row = 5'b11111;
                         1: letter_row = 5'b10000;
@@ -187,7 +188,7 @@ endfunction
                     endcase
                 end
 
-                4'd5: begin // O
+                4'd5: begin
                     case (row)
                         0: letter_row = 5'b01110;
                         1: letter_row = 5'b10001;
@@ -199,7 +200,7 @@ endfunction
                     endcase
                 end
 
-                4'd6: begin // V
+                4'd6: begin
                     case (row)
                         0: letter_row = 5'b10001;
                         1: letter_row = 5'b10001;
@@ -211,7 +212,7 @@ endfunction
                     endcase
                 end
 
-                4'd7: begin // R
+                4'd7: begin
                     case (row)
                         0: letter_row = 5'b11110;
                         1: letter_row = 5'b10001;
@@ -223,7 +224,7 @@ endfunction
                     endcase
                 end
 
-                4'd8: begin // H
+                4'd8: begin
                     case (row)
                         0: letter_row = 5'b10001;
                         1: letter_row = 5'b10001;
@@ -235,7 +236,7 @@ endfunction
                     endcase
                 end
 
-                4'd9: begin // I
+                4'd9: begin
                     case (row)
                         0: letter_row = 5'b11111;
                         1: letter_row = 5'b00100;
@@ -256,15 +257,15 @@ endfunction
     function automatic logic [3:0] game_over_char(input integer index);
         begin
             case (index)
-                0: game_over_char = 4'd0; // G
-                1: game_over_char = 4'd1; // A
-                2: game_over_char = 4'd2; // M
-                3: game_over_char = 4'd3; // E
-                4: game_over_char = 4'd4; // spazio
-                5: game_over_char = 4'd5; // O
-                6: game_over_char = 4'd6; // V
-                7: game_over_char = 4'd3; // E
-                8: game_over_char = 4'd7; // R
+                0: game_over_char = 4'd0;
+                1: game_over_char = 4'd1;
+                2: game_over_char = 4'd2;
+                3: game_over_char = 4'd3;
+                4: game_over_char = 4'd4;
+                5: game_over_char = 4'd5;
+                6: game_over_char = 4'd6;
+                7: game_over_char = 4'd3;
+                8: game_over_char = 4'd7;
                 default: game_over_char = 4'd4;
             endcase
         end
@@ -280,9 +281,14 @@ endfunction
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
-        cactus_rel_x0 = $signed({1'b0, pixel_x}) - cactus_x0;
-        cactus_rel_x1 = $signed({1'b0, pixel_x}) - cactus_x1;
-        cactus_rel_x2 = $signed({1'b0, pixel_x}) - cactus_x2;
+        // Coordinate cactus estese a 13 bit per la sottrazione.
+        cactus_rel_x0 = $signed({1'b0, pixel_x}) -
+                        $signed({cactus_x0[11], cactus_x0});
+        cactus_rel_x1 = $signed({1'b0, pixel_x}) -
+                        $signed({cactus_x1[11], cactus_x1});
+        cactus_rel_x2 = $signed({1'b0, pixel_x}) -
+                        $signed({cactus_x2[11], cactus_x2});
+
         cactus_dark_pixel = 1'b0;
         cactus_light_pixel = 1'b0;
         cactus_sprite_x = 7'd0;
@@ -394,7 +400,7 @@ endfunction
             dino_pixel = sprite_row[21 - sprite_x];
         end
 
-        // Cactus originali Chrome Dino: tre gruppi indipendenti, alti 50 pixel.
+        // Cactus originali Chrome Dino: tre gruppi indipendenti.
         // Il bordo inferiore degli sprite coincide con il terreno (y=360).
 
         if (cactus_rel_x0 >= 0 &&
