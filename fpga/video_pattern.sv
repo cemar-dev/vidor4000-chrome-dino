@@ -397,7 +397,10 @@ endfunction
         // Cactus originali Chrome Dino: tre gruppi indipendenti, alti 50 pixel.
         // Il bordo inferiore degli sprite coincide con il terreno (y=360).
 
-        if (cactus_rel_x0 >= 0 && cactus_rel_x0 < 25 &&
+        if (cactus_rel_x0 >= 0 &&
+            ((cactus_kind0 == 2'd1 && cactus_rel_x0 < 25) ||
+             (cactus_kind0 == 2'd2 && cactus_rel_x0 < 49) ||
+             (cactus_kind0 == 2'd3 && cactus_rel_x0 < 68)) &&
             pixel_y >= 310 && pixel_y < 360) begin
             cactus_sprite_x = cactus_rel_x0[6:0];
             cactus_sprite_y = pixel_y - 10'd310;
@@ -410,7 +413,10 @@ endfunction
                 cactus_light_pixel = 1'b1;
         end
 
-        if (cactus_rel_x1 >= 0 && cactus_rel_x1 < 49 &&
+        if (cactus_rel_x1 >= 0 &&
+            ((cactus_kind1 == 2'd1 && cactus_rel_x1 < 25) ||
+             (cactus_kind1 == 2'd2 && cactus_rel_x1 < 49) ||
+             (cactus_kind1 == 2'd3 && cactus_rel_x1 < 68)) &&
             pixel_y >= 310 && pixel_y < 360) begin
             cactus_sprite_x = cactus_rel_x1[6:0];
             cactus_sprite_y = pixel_y - 10'd310;
@@ -423,7 +429,10 @@ endfunction
                 cactus_light_pixel = 1'b1;
         end
 
-        if (cactus_rel_x2 >= 0 && cactus_rel_x2 < 68 &&
+        if (cactus_rel_x2 >= 0 &&
+            ((cactus_kind2 == 2'd1 && cactus_rel_x2 < 25) ||
+             (cactus_kind2 == 2'd2 && cactus_rel_x2 < 49) ||
+             (cactus_kind2 == 2'd3 && cactus_rel_x2 < 68)) &&
             pixel_y >= 310 && pixel_y < 360) begin
             cactus_sprite_x = cactus_rel_x2[6:0];
             cactus_sprite_y = pixel_y - 10'd310;
