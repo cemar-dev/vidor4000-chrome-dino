@@ -401,7 +401,8 @@ module video_pattern (
         end
 
         // Cactus originali Chrome Dino: tre gruppi indipendenti.
-        // Il bordo inferiore degli sprite coincide con il terreno (y=360).
+        // Gli sprite dei cactus arrivano fino a y=359;
+        // la linea del terreno è posizionata a y=347-348.
 
         if (cactus_rel_x0 >= 0 &&
             ((cactus_kind0 == 2'd1 && cactus_rel_x0 < 25) ||
