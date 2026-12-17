@@ -1,4 +1,3 @@
-
 module chrome_dino_top (
     input  wire       iCLK,
     input  wire       iRESETn,
@@ -33,7 +32,14 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    wire signed [10:0] cactus_x;
+    // Tre gruppi indipendenti di cactus
+    wire signed [10:0] cactus_x0;
+    wire signed [10:0] cactus_x1;
+    wire signed [10:0] cactus_x2;
+    wire [1:0] cactus_kind0;
+    wire [1:0] cactus_kind1;
+    wire [1:0] cactus_kind2;
+
     wire signed [10:0] ptero_x;
     wire signed [10:0] dino_y;
     wire dino_run_frame;
@@ -68,38 +74,48 @@ module chrome_dino_top (
                         (pixel_y == 10'd0);
 
     dino_game dino_game_inst (
-        .pixel_clk    (pixel_clk),
-        .reset        (video_reset),
-        .frame_tick   (frame_tick),
-        .game_start   (game_start),
-        .game_jump    (game_jump),
-        .game_started (game_started),
-        .game_over    (game_over),
-        .cactus_x     (cactus_x),
-        .ptero_x      (ptero_x),
-        .ptero_wing   (ptero_wing),
-        .score        (score),
-        .high_score   (high_score),
-        .dino_y       (dino_y),
+        .pixel_clk      (pixel_clk),
+        .reset          (video_reset),
+        .frame_tick     (frame_tick),
+        .game_start     (game_start),
+        .game_jump      (game_jump),
+        .game_started   (game_started),
+        .game_over      (game_over),
+        .cactus_x0      (cactus_x0),
+        .cactus_x1      (cactus_x1),
+        .cactus_x2      (cactus_x2),
+        .cactus_kind0   (cactus_kind0),
+        .cactus_kind1   (cactus_kind1),
+        .cactus_kind2   (cactus_kind2),
+        .ptero_x        (ptero_x),
+        .ptero_wing     (ptero_wing),
+        .score          (score),
+        .high_score     (high_score),
+        .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame)
     );
 
     video_pattern video_pattern_inst (
-        .pixel_x      (pixel_x),
-        .pixel_y      (pixel_y),
-        .video_active (video_active),
-        .cactus_x     (cactus_x),
-        .ptero_x      (ptero_x),
-        .ptero_wing   (ptero_wing),
-        .score        (score),
-        .high_score   (high_score),
-        .game_started (game_started),
-        .game_over    (game_over),
-        .dino_y       (dino_y),
+        .pixel_x        (pixel_x),
+        .pixel_y        (pixel_y),
+        .video_active   (video_active),
+        .cactus_x0      (cactus_x0),
+        .cactus_x1      (cactus_x1),
+        .cactus_x2      (cactus_x2),
+        .cactus_kind0   (cactus_kind0),
+        .cactus_kind1   (cactus_kind1),
+        .cactus_kind2   (cactus_kind2),
+        .ptero_x        (ptero_x),
+        .ptero_wing     (ptero_wing),
+        .score          (score),
+        .high_score     (high_score),
+        .game_started   (game_started),
+        .game_over      (game_over),
+        .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
-        .red          (red),
-        .green        (green),
-        .blue         (blue)
+        .red            (red),
+        .green          (green),
+        .blue           (blue)
     );
 
     hdmi_tx hdmi_tx_inst (
