@@ -3,7 +3,12 @@ module video_pattern (
     input  logic [9:0] pixel_x,
     input  logic [9:0] pixel_y,
     input  logic       video_active,
-    input  logic signed [10:0] cactus_x,
+    input  logic signed [10:0] cactus_x0,
+    input  logic signed [10:0] cactus_x1,
+    input  logic signed [10:0] cactus_x2,
+    input  logic [1:0] cactus_kind0,
+    input  logic [1:0] cactus_kind1,
+    input  logic [1:0] cactus_kind2,
     input  logic signed [10:0] ptero_x,
     input  logic       ptero_wing,
     input  logic [15:0] score,
@@ -26,8 +31,14 @@ module video_pattern (
 
     logic signed [11:0] pixel_y_signed;
 
-    logic signed [10:0] cactus_rel_x;
-    logic cactus_pixel;
+    logic signed [10:0] cactus_rel_x0;
+    logic signed [10:0] cactus_rel_x1;
+    logic signed [10:0] cactus_rel_x2;
+    logic cactus_dark_pixel;
+    logic cactus_light_pixel;
+    logic [6:0] cactus_sprite_x;
+    logic [5:0] cactus_sprite_y;
+    logic [1:0] cactus_sprite_color;
 
     logic signed [10:0] ptero_rel_x;
     logic ptero_pixel;
@@ -74,6 +85,7 @@ module video_pattern (
     integer hi_y;
     `include "ptero_sprite_data.svh"
     `include "trex_sprite_data.svh"
+    `include "cactus_sprite_data.svh"
 
     // Conversione binario-decimale
     function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
@@ -268,8 +280,14 @@ endfunction
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
-        cactus_rel_x = $signed({1'b0, pixel_x}) - cactus_x;
-        cactus_pixel = 0;
+        cactus_rel_x0 = $signed({1'b0, pixel_x}) - cactus_x0;
+        cactus_rel_x1 = $signed({1'b0, pixel_x}) - cactus_x1;
+        cactus_rel_x2 = $signed({1'b0, pixel_x}) - cactus_x2;
+        cactus_dark_pixel = 1'b0;
+        cactus_light_pixel = 1'b0;
+        cactus_sprite_x = 7'd0;
+        cactus_sprite_y = 6'd0;
+        cactus_sprite_color = 2'b00;
 
         ptero_rel_x = 11'sd39 - ($signed({1'b0, pixel_x}) - ptero_x);
         ptero_pixel = 0;
@@ -376,26 +394,47 @@ endfunction
             dino_pixel = sprite_row[21 - sprite_x];
         end
 
-        // Cactus
-        if (cactus_rel_x >= 6 && cactus_rel_x <= 13 &&
-            pixel_y >= 316 && pixel_y < 360)
-            cactus_pixel = 1'b1;
+        // Cactus originali Chrome Dino: tre gruppi indipendenti, alti 50 pixel.
+        // Il bordo inferiore degli sprite coincide con il terreno (y=360).
 
-        if (cactus_rel_x >= 0 && cactus_rel_x <= 5 &&
-            pixel_y >= 328 && pixel_y <= 331)
-            cactus_pixel = 1'b1;
+        if (cactus_rel_x0 >= 0 && cactus_rel_x0 < 25 &&
+            pixel_y >= 310 && pixel_y < 360) begin
+            cactus_sprite_x = cactus_rel_x0[6:0];
+            cactus_sprite_y = pixel_y - 10'd310;
+            cactus_sprite_color = cactus_sprite_pixel(
+                cactus_kind0, cactus_sprite_x, cactus_sprite_y
+            );
+            if (cactus_sprite_color == 2'b01)
+                cactus_dark_pixel = 1'b1;
+            else if (cactus_sprite_color == 2'b10)
+                cactus_light_pixel = 1'b1;
+        end
 
-        if (cactus_rel_x >= 0 && cactus_rel_x <= 3 &&
-            pixel_y >= 321 && pixel_y <= 331)
-            cactus_pixel = 1'b1;
+        if (cactus_rel_x1 >= 0 && cactus_rel_x1 < 49 &&
+            pixel_y >= 310 && pixel_y < 360) begin
+            cactus_sprite_x = cactus_rel_x1[6:0];
+            cactus_sprite_y = pixel_y - 10'd310;
+            cactus_sprite_color = cactus_sprite_pixel(
+                cactus_kind1, cactus_sprite_x, cactus_sprite_y
+            );
+            if (cactus_sprite_color == 2'b01)
+                cactus_dark_pixel = 1'b1;
+            else if (cactus_sprite_color == 2'b10)
+                cactus_light_pixel = 1'b1;
+        end
 
-        if (cactus_rel_x >= 14 && cactus_rel_x <= 19 &&
-            pixel_y >= 332 && pixel_y <= 335)
-            cactus_pixel = 1'b1;
-
-        if (cactus_rel_x >= 16 && cactus_rel_x <= 19 &&
-            pixel_y >= 325 && pixel_y <= 335)
-            cactus_pixel = 1'b1;
+        if (cactus_rel_x2 >= 0 && cactus_rel_x2 < 68 &&
+            pixel_y >= 310 && pixel_y < 360) begin
+            cactus_sprite_x = cactus_rel_x2[6:0];
+            cactus_sprite_y = pixel_y - 10'd310;
+            cactus_sprite_color = cactus_sprite_pixel(
+                cactus_kind2, cactus_sprite_x, cactus_sprite_y
+            );
+            if (cactus_sprite_color == 2'b01)
+                cactus_dark_pixel = 1'b1;
+            else if (cactus_sprite_color == 2'b10)
+                cactus_light_pixel = 1'b1;
+        end
 
         // Pterodattilo originale Chrome Dino: 46 x 40 pixel
         ptero_rel_x =
@@ -591,7 +630,7 @@ endfunction
             end
 
             // Elementi grafici scuri
-            if (dino_pixel || cactus_pixel ||
+            if (dino_pixel || cactus_dark_pixel ||
                 ptero_dark_pixel || score_pixel ||
                 high_score_pixel || hi_label_pixel) begin
 
@@ -601,7 +640,8 @@ endfunction
             end
 
             // Bordo chiaro originale del pterodattilo
-            if (ptero_light_pixel || dino_light_pixel) begin
+            if (ptero_light_pixel || dino_light_pixel ||
+                cactus_light_pixel) begin
                 red   = 8'hF7;
                 green = 8'hF7;
                 blue  = 8'hF7;
