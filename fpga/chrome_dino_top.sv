@@ -1,3 +1,4 @@
+
 module chrome_dino_top (
     input  wire       iCLK,
     input  wire       iRESETn,
@@ -33,9 +34,9 @@ module chrome_dino_top (
     wire [7:0] blue;
 
     // Tre gruppi indipendenti di cactus
-    wire signed [10:0] cactus_x0;
-    wire signed [10:0] cactus_x1;
-    wire signed [10:0] cactus_x2;
+    wire signed [11:0] cactus_x0;
+    wire signed [11:0] cactus_x1;
+    wire signed [11:0] cactus_x2;
     wire [1:0] cactus_kind0;
     wire [1:0] cactus_kind1;
     wire [1:0] cactus_kind2;
