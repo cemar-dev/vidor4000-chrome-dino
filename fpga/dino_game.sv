@@ -174,6 +174,7 @@ module dino_game (
             game_start_armed <= 1'b0;
             game_started <= 1'b0;
             game_over <= 1'b0;
+            terrain_offset <= 10'd0;
 
             cactus_pos[0] <= 12'sd640;
             cactus_pos[1] <= 12'sd1120;
