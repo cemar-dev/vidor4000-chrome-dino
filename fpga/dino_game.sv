@@ -265,6 +265,12 @@ module dino_game (
                     if (terrain_speed_milli < MAX_SPEED)
                         terrain_speed_milli <= terrain_speed_milli + 14'd1;
 
+                    // Scorrimento del terreno sincronizzato con i cactus.
+                    if (terrain_offset_sum >= 11'd640)
+                        terrain_offset <= terrain_offset_sum - 11'd640;
+                    else
+                        terrain_offset <= terrain_offset_sum[9:0];
+
                     if (!is_jumping) begin
                         if (dino_anim_counter == 4'd5) begin
                             dino_anim_counter <= 4'd0;
