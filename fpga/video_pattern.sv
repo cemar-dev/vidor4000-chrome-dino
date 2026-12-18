@@ -404,7 +404,7 @@ module video_pattern (
         cactus_sprite_y = 6'd0;
         cactus_sprite_color = 2'b00;
 
-        ptero_rel_x = 11'sd39 - ($signed({1'b0, pixel_x}) - ptero_x);
+        ptero_rel_x = $signed({1'b0, pixel_x}) - ptero_x;
         ptero_pixel = 0;
         ptero_dark_pixel = 0;
         ptero_light_pixel = 0;
