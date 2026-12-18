@@ -9,9 +9,9 @@ module dino_game (
     output logic              game_started,
     output logic              game_over,
 
-    output logic signed [11:0] cactus_x0,
-    output logic signed [11:0] cactus_x1,
-    output logic signed [11:0] cactus_x2,
+    output logic signed [15:0] cactus_x0,
+    output logic signed [15:0] cactus_x1,
+    output logic signed [15:0] cactus_x2,
     output logic [1:0]         cactus_kind0,
     output logic [1:0]         cactus_kind1,
     output logic [1:0]         cactus_kind2,
@@ -67,7 +67,7 @@ module dino_game (
     logic cactus_collision;
     logic ptero_collision;
 
-    logic signed [11:0] cactus_pos [0:2];
+    logic signed [15:0] cactus_pos [0:2];
     logic [1:0] cactus_kind [0:2];
     logic [6:0] cactus_width [0:2];
 
@@ -75,8 +75,8 @@ module dino_game (
     logic [10:0] cactus_gap_extra;
     logic [18:0] cactus_gap_random_product;
 
-    logic signed [12:0] cactus_rightmost;
-    logic signed [12:0] cactus_spawn_position;
+    logic signed [16:0] cactus_rightmost;
+    logic signed [16:0] cactus_spawn_position;
 
     logic [1:0] leftmost_index_comb;
     logic [1:0] rightmost_index_comb;
@@ -120,8 +120,9 @@ module dino_game (
 
         cactus_collision = 1'b0;
         for (integer n = 0; n < 3; n = n + 1) begin
-            if ((cactus_pos[n] < 12'sd134) &&
-                ((cactus_pos[n] + $signed({5'd0, cactus_width[n]})) > 12'sd90) &&
+            if (($signed({cactus_pos[n][15], cactus_pos[n]}) < 17'sd134) &&
+                (($signed({cactus_pos[n][15], cactus_pos[n]}) +
+                  $signed({10'd0, cactus_width[n]})) > 17'sd90) &&
                 (dino_y < 11'sd360) &&
                 ((dino_y + 11'sd48) > 11'sd310))
                 cactus_collision = 1'b1;
@@ -147,21 +148,21 @@ module dino_game (
         rightmost_index_comb =
             (leftmost_index_comb == 2'd0) ? 2'd1 : 2'd0;
 
-        // Il bordo destro viene calcolato a 13 bit
-        // per evitare overflow nella somma posizione + larghezza.
+        // Il bordo destro viene calcolato a 17 bit
+        // per mantenere il segno e la larghezza della coordinata.
         cactus_rightmost =
-            $signed({cactus_pos[rightmost_index_comb][11],
+            $signed({cactus_pos[rightmost_index_comb][15],
                      cactus_pos[rightmost_index_comb]}) +
-            $signed({6'd0, cactus_width[rightmost_index_comb]});
+            $signed({10'd0, cactus_width[rightmost_index_comb]});
 
         for (integer n = 0; n < 3; n = n + 1) begin
             if ((n != leftmost_index_comb) &&
-                (($signed({cactus_pos[n][11], cactus_pos[n]}) +
-                  $signed({6'd0, cactus_width[n]})) > cactus_rightmost)) begin
+                (($signed({cactus_pos[n][15], cactus_pos[n]}) +
+                  $signed({10'd0, cactus_width[n]})) > cactus_rightmost)) begin
 
                 cactus_rightmost =
-                    $signed({cactus_pos[n][11], cactus_pos[n]}) +
-                    $signed({6'd0, cactus_width[n]});
+                    $signed({cactus_pos[n][15], cactus_pos[n]}) +
+                    $signed({10'd0, cactus_width[n]});
 
                 rightmost_index_comb = n;
             end
@@ -181,7 +182,7 @@ module dino_game (
 
         cactus_gap_extra = cactus_gap_random_product[18:9];
 
-        // Calcolo della nuova posizione con 13 bit,
+        // Calcolo della nuova posizione con 17 bit,
         // per evitare overflow durante la somma.
         cactus_spawn_position =
             cactus_rightmost +
@@ -215,9 +216,9 @@ module dino_game (
             game_over <= 1'b0;
             terrain_offset <= 10'd0;
 
-            cactus_pos[0] <= 12'sd640;
-            cactus_pos[1] <= 12'sd1120;
-            cactus_pos[2] <= 12'sd1600;
+            cactus_pos[0] <= 16'sd640;
+            cactus_pos[1] <= 16'sd1120;
+            cactus_pos[2] <= 16'sd1600;
 
             cactus_kind[0] <= 2'd1;
             cactus_kind[1] <= 2'd2;
@@ -260,9 +261,9 @@ module dino_game (
                     score <= 16'd0;
                     score_frame_counter <= 3'd0;
 
-                    cactus_pos[0] <= 12'sd640;
-                    cactus_pos[1] <= 12'sd1120;
-                    cactus_pos[2] <= 12'sd1600;
+                    cactus_pos[0] <= 16'sd640;
+                    cactus_pos[1] <= 16'sd1120;
+                    cactus_pos[2] <= 16'sd1600;
 
                     cactus_kind[0] <= 2'd1;
                     cactus_kind[1] <= 2'd2;
@@ -353,10 +354,10 @@ module dino_game (
                     for (i = 0; i < 3; i = i + 1) begin
                         if (cactus_fraction_sum >= 11'd1000)
                             cactus_pos[i] <= cactus_pos[i] -
-                                $signed({8'd0, terrain_speed_whole}) - 12'sd1;
+                                $signed({12'd0, terrain_speed_whole}) - 16'sd1;
                         else
                             cactus_pos[i] <= cactus_pos[i] -
-                                $signed({8'd0, terrain_speed_whole});
+                                $signed({12'd0, terrain_speed_whole});
                     end
 
                     if (cactus_fraction_sum >= 11'd1000)
@@ -366,17 +367,15 @@ module dino_game (
 
                     // Quando il gruppo più a sinistra esce,
                     // lo ricolloca dopo il gruppo più a destra.
-                    if (cactus_pos[leftmost_index_comb] <
-                        -$signed({5'd0, cactus_width[leftmost_index_comb]})) begin
+                    if ($signed({cactus_pos[leftmost_index_comb][15],
+                                 cactus_pos[leftmost_index_comb]}) <
+                        -$signed({10'd0, cactus_width[leftmost_index_comb]})) begin
 
                         // Usa il gap calcolato in funzione della larghezza
                         // del gruppo e della velocità, con variabilità casuale.
-                        // Saturazione al massimo valore signed a 12 bit.
-                        if (cactus_spawn_position > 13'sd2047)
-                            cactus_pos[leftmost_index_comb] <= 12'sd2047;
-                        else
-                            cactus_pos[leftmost_index_comb] <=
-                                cactus_spawn_position[11:0];
+                        // La coordinata viene mantenuta a 16 bit senza saturazione artificiale.
+                        cactus_pos[leftmost_index_comb] <=
+                            cactus_spawn_position[15:0];
 
                         case (random_lfsr[5:4])
                             2'b00, 2'b01:
