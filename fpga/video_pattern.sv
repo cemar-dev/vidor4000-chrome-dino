@@ -697,9 +697,10 @@ module video_pattern (
             end
 
             // Elementi grafici scuri
-            if (dino_pixel || cactus_dark_pixel ||
-                ptero_dark_pixel || score_pixel ||
-                high_score_pixel || hi_label_pixel) begin
+            if (dino_pixel || terrain_detail_pixel ||
+                cactus_dark_pixel || ptero_dark_pixel ||
+                score_pixel || high_score_pixel ||
+                hi_label_pixel) begin
 
                 red   = 8'h53;
                 green = 8'h53;
