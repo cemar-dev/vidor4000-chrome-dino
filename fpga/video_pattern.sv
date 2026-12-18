@@ -300,6 +300,35 @@ module video_pattern (
 
         terrain_pattern_x = terrain_world_x[6:0];
 
+        // Trattini e piccoli sassolini del terreno.
+        if (pixel_y >= 349 && pixel_y <= 359) begin
+
+            // Trattino orizzontale.
+            if (terrain_pattern_x >= 7'd12 &&
+                terrain_pattern_x <= 7'd19 &&
+                pixel_y == 10'd352)
+                terrain_detail_pixel = 1'b1;
+
+            // Piccolo dosso.
+            if (terrain_pattern_x >= 7'd43 &&
+                terrain_pattern_x <= 7'd46 &&
+                pixel_y >= 10'd350 &&
+                pixel_y <= 10'd351)
+                terrain_detail_pixel = 1'b1;
+
+            // Sassolino.
+            if (terrain_pattern_x >= 7'd83 &&
+                terrain_pattern_x <= 7'd85 &&
+                pixel_y == 10'd355)
+                terrain_detail_pixel = 1'b1;
+
+            // Secondo trattino.
+            if (terrain_pattern_x >= 7'd105 &&
+                terrain_pattern_x <= 7'd111 &&
+                pixel_y == 10'd353)
+                terrain_detail_pixel = 1'b1;
+        end
+
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
