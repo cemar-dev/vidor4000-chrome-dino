@@ -116,6 +116,7 @@ module chrome_dino_top (
         .game_over      (game_over),
         .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
+        .terrain_offset (terrain_offset),
         .red            (red),
         .green          (green),
         .blue           (blue)
