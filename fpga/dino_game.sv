@@ -72,7 +72,12 @@ module dino_game (
     logic [6:0] cactus_width [0:2];
 
     logic [10:0] cactus_gap_min;
+    logic [10:0] cactus_gap_extra;
+    logic [18:0] cactus_gap_random_product;
+
     logic signed [11:0] cactus_rightmost;
+    logic signed [12:0] cactus_spawn_position;
+
     logic [1:0] leftmost_index_comb;
     logic [1:0] rightmost_index_comb;
     integer i;
