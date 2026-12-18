@@ -74,6 +74,7 @@ module dino_game (
     logic [10:0] cactus_gap_min;
     logic signed [11:0] cactus_rightmost;
     logic [1:0] leftmost_index_comb;
+    logic [1:0] rightmost_index_comb;
     integer i;
 
     assign cactus_x0 = cactus_pos[0];
