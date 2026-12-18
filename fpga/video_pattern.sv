@@ -639,8 +639,8 @@ module video_pattern (
 
         if (video_active) begin
 
-            // Terreno
-            if (pixel_y >= 347 && pixel_y <= 348) begin
+            // Linea del terreno: un solo pixel di altezza.
+            if (pixel_y == 347) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
