@@ -289,18 +289,19 @@ module video_pattern (
         end
     endfunction
 
+    // Mappa le lettere della scritta GAME OVER.
     function automatic logic [3:0] game_over_char(input integer index);
         begin
             case (index)
-                0: game_over_char = 4'd0;
-                1: game_over_char = 4'd1;
-                2: game_over_char = 4'd2;
-                3: game_over_char = 4'd3;
-                4: game_over_char = 4'd4;
-                5: game_over_char = 4'd5;
-                6: game_over_char = 4'd6;
-                7: game_over_char = 4'd3;
-                default: game_over_char = 4'd4;
+                0: game_over_char = 4'd0; // G
+                1: game_over_char = 4'd1; // A
+                2: game_over_char = 4'd2; // M
+                3: game_over_char = 4'd3; // E
+                4: game_over_char = 4'd4; // spazio
+                5: game_over_char = 4'd5; // O
+                6: game_over_char = 4'd6; // V
+                7: game_over_char = 4'd3; // E
+                default: game_over_char = 4'd7; // R
             endcase
         end
     endfunction
