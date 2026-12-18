@@ -1,3 +1,4 @@
+
 module chrome_dino_top (
     input  wire       iCLK,
     input  wire       iRESETn,
@@ -32,7 +33,6 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    // Tre gruppi indipendenti di cactus.
     wire signed [15:0] cactus_x0;
     wire signed [15:0] cactus_x1;
     wire signed [15:0] cactus_x2;
@@ -41,7 +41,6 @@ module chrome_dino_top (
     wire [1:0] cactus_kind1;
     wire [1:0] cactus_kind2;
 
-    // Pterodattilo: posizione orizzontale e verticale.
     wire signed [10:0] ptero_x;
     wire [9:0] ptero_y;
     wire ptero_wing;
@@ -50,6 +49,12 @@ module chrome_dino_top (
     wire dino_run_frame;
 
     wire [9:0] terrain_offset;
+
+    reg [9:0] cloud_offset;
+    reg [9:0] terrain_offset_prev;
+    reg [2:0] cloud_fraction;
+    reg [10:0] cloud_delta_sum;
+    reg [10:0] terrain_delta;
 
     wire [15:0] score;
     wire [15:0] high_score;
@@ -78,6 +83,52 @@ module chrome_dino_top (
 
     assign frame_tick = (pixel_x == 10'd0) &&
                         (pixel_y == 10'd0);
+
+    // Movimento delle nuvole: 1/5 dello spostamento del terreno.
+    // Gestisce anche il riavvolgimento dell'offset a 640 pixel.
+    always @(posedge pixel_clk) begin
+        if (video_reset) begin
+            cloud_offset <= 10'd0;
+            terrain_offset_prev <= 10'd0;
+            cloud_fraction <= 3'd0;
+            cloud_delta_sum <= 11'd0;
+            terrain_delta <= 11'd0;
+        end
+        else if (frame_tick) begin
+            if (!game_started) begin
+                cloud_offset <= 10'd0;
+                terrain_offset_prev <= terrain_offset;
+                cloud_fraction <= 3'd0;
+                cloud_delta_sum <= 11'd0;
+                terrain_delta <= 11'd0;
+            end
+            else begin
+                if (terrain_offset >= terrain_offset_prev)
+                    terrain_delta <= terrain_offset - terrain_offset_prev;
+                else
+                    terrain_delta <= terrain_offset + 10'd640 -
+                                     terrain_offset_prev;
+
+                cloud_delta_sum <= terrain_delta + cloud_fraction;
+
+                if (cloud_delta_sum >= 11'd5) begin
+                    if ((cloud_offset + (cloud_delta_sum / 11'd5)) >= 11'd640)
+                        cloud_offset <= cloud_offset +
+                                        (cloud_delta_sum / 11'd5) - 11'd640;
+                    else
+                        cloud_offset <= cloud_offset +
+                                        (cloud_delta_sum / 11'd5);
+
+                    cloud_fraction <= cloud_delta_sum % 11'd5;
+                end
+                else begin
+                    cloud_fraction <= cloud_delta_sum[2:0];
+                end
+
+                terrain_offset_prev <= terrain_offset;
+            end
+        end
+    end
 
     dino_game dino_game_inst (
         .pixel_clk      (pixel_clk),
@@ -134,6 +185,7 @@ module chrome_dino_top (
         .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
         .terrain_offset (terrain_offset),
+        .cloud_offset   (cloud_offset),
 
         .red            (red),
         .green          (green),
