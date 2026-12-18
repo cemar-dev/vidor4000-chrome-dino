@@ -19,6 +19,7 @@ module video_pattern (
     input  logic signed [10:0] dino_y,
     input  logic dino_run_frame,
     input  logic [9:0] terrain_offset,
+    input  logic [9:0] cloud_offset,
 
     output logic [7:0] red,
     output logic [7:0] green,
@@ -35,6 +36,11 @@ module video_pattern (
     logic [10:0] terrain_x_sum;
     logic [9:0] terrain_world_x;
     logic [6:0] terrain_pattern_x;
+
+    logic [10:0] cloud_x_sum;
+    logic [9:0] cloud_world_x;
+    logic [5:0] cloud_rel_x;
+    logic cloud_pixel;
 
     logic signed [11:0] pixel_y_signed;
 
@@ -95,6 +101,33 @@ module video_pattern (
     `include "ptero_sprite_data.svh"
     `include "trex_sprite_data.svh"
     `include "cactus_sprite_data.svh"
+
+    function automatic logic cloud_shape(
+        input logic [5:0] x,
+        input logic [4:0] y
+    );
+        begin
+            cloud_shape = 1'b0;
+
+            // Nuvola pixel art di 46 x 14 pixel.
+            if (y >= 9 && y <= 12 && x >= 5 && x <= 40)
+                cloud_shape = 1'b1;
+            if (y >= 6 && y <= 10 && x >= 2 && x <= 12)
+                cloud_shape = 1'b1;
+            if (y >= 2 && y <= 10 && x >= 12 && x <= 26)
+                cloud_shape = 1'b1;
+            if (y >= 4 && y <= 10 && x >= 24 && x <= 36)
+                cloud_shape = 1'b1;
+            if (y >= 7 && y <= 11 && x >= 34 && x <= 44)
+                cloud_shape = 1'b1;
+
+            if ((x < 5 && y > 9) ||
+                (x > 40 && y > 10) ||
+                (x < 2 && y < 8) ||
+                (x > 44 && y < 9))
+                cloud_shape = 1'b0;
+        end
+    endfunction
 
     function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
         logic [35:0] work;
@@ -267,7 +300,6 @@ module video_pattern (
                 5: game_over_char = 4'd5;
                 6: game_over_char = 4'd6;
                 7: game_over_char = 4'd3;
-                8: game_over_char = 4'd7;
                 default: game_over_char = 4'd4;
             endcase
         end
@@ -285,6 +317,10 @@ module video_pattern (
         terrain_x_sum = 11'd0;
         terrain_world_x = 10'd0;
         terrain_pattern_x = 7'd0;
+        cloud_x_sum = 11'd0;
+        cloud_world_x = 10'd0;
+        cloud_rel_x = 6'd0;
+        cloud_pixel = 1'b0;
 
         terrain_x_sum = {1'b0, pixel_x} + {1'b0, terrain_offset};
 
@@ -294,6 +330,40 @@ module video_pattern (
             terrain_world_x = terrain_x_sum[9:0];
 
         terrain_pattern_x = terrain_world_x[6:0];
+
+        // Le nuvole scorrono lentamente rispetto al terreno.
+        cloud_x_sum = {1'b0, pixel_x} + {1'b0, cloud_offset};
+        if (cloud_x_sum >= 11'd640)
+            cloud_world_x = cloud_x_sum - 11'd640;
+        else
+            cloud_world_x = cloud_x_sum[9:0];
+
+        // Nuvola 1.
+        if (cloud_world_x >= 10'd90 &&
+            cloud_world_x < 10'd136 &&
+            pixel_y >= 10'd55 && pixel_y < 10'd69) begin
+            cloud_rel_x = cloud_world_x - 10'd90;
+            if (cloud_shape(cloud_rel_x, pixel_y - 10'd55))
+                cloud_pixel = 1'b1;
+        end
+
+        // Nuvola 2.
+        if (cloud_world_x >= 10'd300 &&
+            cloud_world_x < 10'd346 &&
+            pixel_y >= 10'd91 && pixel_y < 10'd105) begin
+            cloud_rel_x = cloud_world_x - 10'd300;
+            if (cloud_shape(cloud_rel_x, pixel_y - 10'd91))
+                cloud_pixel = 1'b1;
+        end
+
+        // Nuvola 3.
+        if (cloud_world_x >= 10'd520 &&
+            cloud_world_x < 10'd566 &&
+            pixel_y >= 10'd43 && pixel_y < 10'd57) begin
+            cloud_rel_x = cloud_world_x - 10'd520;
+            if (cloud_shape(cloud_rel_x, pixel_y - 10'd43))
+                cloud_pixel = 1'b1;
+        end
 
         if (pixel_y >= 349 && pixel_y <= 359) begin
             if (terrain_pattern_x >= 7'd12 &&
@@ -665,7 +735,6 @@ module video_pattern (
                 game_over_pixel = 1'b1;
         end
 
-        // Indicatore stato avvio FPGA.
         if (pixel_x >= 20 && pixel_x < 40 &&
             pixel_y >= 30 && pixel_y < 50)
             start_indicator_pixel = 1'b1;
@@ -680,6 +749,13 @@ module video_pattern (
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
+            end
+
+            // Nuvole grigio chiaro.
+            if (cloud_pixel) begin
+                red   = 8'hD8;
+                green = 8'hD8;
+                blue  = 8'hD8;
             end
 
             if (dino_pixel || terrain_detail_pixel ||
@@ -699,7 +775,6 @@ module video_pattern (
                 blue  = 8'hF7;
             end
 
-            // GAME OVER grigio scuro come nell'immagine di riferimento.
             if (game_over_pixel) begin
                 red   = 8'h53;
                 green = 8'h53;
