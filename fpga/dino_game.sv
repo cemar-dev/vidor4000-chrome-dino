@@ -75,7 +75,7 @@ module dino_game (
     logic [10:0] cactus_gap_extra;
     logic [18:0] cactus_gap_random_product;
 
-    logic signed [11:0] cactus_rightmost;
+    logic signed [12:0] cactus_rightmost;
     logic signed [12:0] cactus_spawn_position;
 
     logic [1:0] leftmost_index_comb;
@@ -97,14 +97,13 @@ module dino_game (
 
         cactus_fraction_sum = {1'b0, cactus_fraction} +
                               {1'b0, terrain_speed_fraction};
-        
+
         terrain_step = {1'b0, terrain_speed_whole};
 
         if (cactus_fraction_sum >= 11'd1000)
             terrain_step = terrain_step + 5'd1;
 
         terrain_offset_sum = {1'b0, terrain_offset} + terrain_step;
-
 
         ptero_fraction_sum = {1'b0, ptero_fraction} +
                              {1'b0, ptero_speed_fraction};
@@ -135,10 +134,12 @@ module dino_game (
             (dino_y < 11'sd287) &&
             ((dino_y + 11'sd48) > 11'sd241);
 
-
+        // Individua il gruppo più a sinistra.
         leftmost_index_comb = 2'd0;
+
         if (cactus_pos[1] < cactus_pos[leftmost_index_comb])
             leftmost_index_comb = 2'd1;
+
         if (cactus_pos[2] < cactus_pos[leftmost_index_comb])
             leftmost_index_comb = 2'd2;
 
@@ -146,18 +147,21 @@ module dino_game (
         rightmost_index_comb =
             (leftmost_index_comb == 2'd0) ? 2'd1 : 2'd0;
 
+        // Il bordo destro viene calcolato a 13 bit
+        // per evitare overflow nella somma posizione + larghezza.
         cactus_rightmost =
-            cactus_pos[rightmost_index_comb] +
-            $signed({5'd0, cactus_width[rightmost_index_comb]});
+            $signed({cactus_pos[rightmost_index_comb][11],
+                     cactus_pos[rightmost_index_comb]}) +
+            $signed({6'd0, cactus_width[rightmost_index_comb]});
 
         for (integer n = 0; n < 3; n = n + 1) begin
             if ((n != leftmost_index_comb) &&
-                ((cactus_pos[n] +
-                  $signed({5'd0, cactus_width[n]})) > cactus_rightmost)) begin
+                (($signed({cactus_pos[n][11], cactus_pos[n]}) +
+                  $signed({6'd0, cactus_width[n]})) > cactus_rightmost)) begin
 
                 cactus_rightmost =
-                    cactus_pos[n] +
-                    $signed({5'd0, cactus_width[n]});
+                    $signed({cactus_pos[n][11], cactus_pos[n]}) +
+                    $signed({6'd0, cactus_width[n]});
 
                 rightmost_index_comb = n;
             end
@@ -180,10 +184,9 @@ module dino_game (
         // Calcolo della nuova posizione con 13 bit,
         // per evitare overflow durante la somma.
         cactus_spawn_position =
-            $signed({cactus_rightmost[11], cactus_rightmost}) +
+            cactus_rightmost +
             $signed({2'b00, cactus_gap_min}) +
             $signed({2'b00, cactus_gap_extra});
-
     end
 
     always_ff @(posedge pixel_clk) begin
@@ -215,6 +218,7 @@ module dino_game (
             cactus_pos[0] <= 12'sd640;
             cactus_pos[1] <= 12'sd1120;
             cactus_pos[2] <= 12'sd1600;
+
             cactus_kind[0] <= 2'd1;
             cactus_kind[1] <= 2'd2;
             cactus_kind[2] <= 2'd3;
@@ -259,6 +263,7 @@ module dino_game (
                     cactus_pos[0] <= 12'sd640;
                     cactus_pos[1] <= 12'sd1120;
                     cactus_pos[2] <= 12'sd1600;
+
                     cactus_kind[0] <= 2'd1;
                     cactus_kind[1] <= 2'd2;
                     cactus_kind[2] <= 2'd3;
@@ -294,6 +299,7 @@ module dino_game (
                 if (cactus_collision || ptero_collision) begin
                     game_over <= 1'b1;
                     jump_pending <= 1'b0;
+
                     if (score > high_score)
                         high_score <= score;
                 end
@@ -312,7 +318,8 @@ module dino_game (
                             dino_anim_counter <= 4'd0;
                             dino_run_frame <= ~dino_run_frame;
                         end
-                        else dino_anim_counter <= dino_anim_counter + 1'b1;
+                        else
+                            dino_anim_counter <= dino_anim_counter + 1'b1;
                     end
                     else begin
                         dino_anim_counter <= 4'd0;
@@ -327,6 +334,7 @@ module dino_game (
                     else if (is_jumping) begin
                         dino_y <= dino_y + dino_velocity;
                         dino_velocity <= dino_velocity + GRAVITY;
+
                         if (dino_y + dino_velocity >= GROUND_Y) begin
                             dino_y <= GROUND_Y;
                             dino_velocity <= 11'sd0;
@@ -338,7 +346,8 @@ module dino_game (
                         score_frame_counter <= 3'd0;
                         score <= score + 16'd1;
                     end
-                    else score_frame_counter <= score_frame_counter + 1'b1;
+                    else
+                        score_frame_counter <= score_frame_counter + 1'b1;
 
                     // Tutti i gruppi scorrono alla velocità del terreno.
                     for (i = 0; i < 3; i = i + 1) begin
@@ -355,20 +364,27 @@ module dino_game (
                     else
                         cactus_fraction <= cactus_fraction_sum[9:0];
 
-                    // Trova il gruppo più a sinistra.
-                    // Quando esce, lo ricolloca dopo il gruppo più a destra.
+                    // Quando il gruppo più a sinistra esce,
+                    // lo ricolloca dopo il gruppo più a destra.
                     if (cactus_pos[leftmost_index_comb] <
                         -$signed({5'd0, cactus_width[leftmost_index_comb]})) begin
 
-                        cactus_pos[leftmost_index_comb] <=
-                            cactus_rightmost +
-                            $signed({1'b0, cactus_gap_min}) +
-                            (random_lfsr[3:0] * 12'd12);
+                        // Usa il gap calcolato in funzione della larghezza
+                        // del gruppo e della velocità, con variabilità casuale.
+                        // Saturazione al massimo valore signed a 12 bit.
+                        if (cactus_spawn_position > 13'sd2047)
+                            cactus_pos[leftmost_index_comb] <= 12'sd2047;
+                        else
+                            cactus_pos[leftmost_index_comb] <=
+                                cactus_spawn_position[11:0];
 
                         case (random_lfsr[5:4])
-                            2'b00, 2'b01: cactus_kind[leftmost_index_comb] <= 2'd1;
-                            2'b10:         cactus_kind[leftmost_index_comb] <= 2'd2;
-                            default:       cactus_kind[leftmost_index_comb] <= 2'd3;
+                            2'b00, 2'b01:
+                                cactus_kind[leftmost_index_comb] <= 2'd1;
+                            2'b10:
+                                cactus_kind[leftmost_index_comb] <= 2'd2;
+                            default:
+                                cactus_kind[leftmost_index_comb] <= 2'd3;
                         endcase
                     end
 
@@ -376,12 +392,15 @@ module dino_game (
                     if (!ptero_active) begin
                         ptero_x <= 11'sd850;
                         ptero_fraction <= 10'd0;
+
                         if (terrain_speed_milli >= PTERO_LIMIT) begin
                             ptero_active <= 1'b1;
+
                             if (random_lfsr[0])
                                 ptero_speed_milli <= terrain_speed_milli + PTERO_OFFSET;
                             else
                                 ptero_speed_milli <= terrain_speed_milli - PTERO_OFFSET;
+
                             ptero_x <= 11'sd850;
                         end
                     end
@@ -409,7 +428,8 @@ module dino_game (
                         wing_counter <= 4'd0;
                         ptero_wing <= ~ptero_wing;
                     end
-                    else wing_counter <= wing_counter + 1'b1;
+                    else
+                        wing_counter <= wing_counter + 1'b1;
                 end
             end
         end
