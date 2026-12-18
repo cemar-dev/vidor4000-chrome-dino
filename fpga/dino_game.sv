@@ -215,6 +215,7 @@ module dino_game (
             if (game_jump_prev && !game_jump_sync) begin
                 if (game_over) begin
                     game_over <= 1'b0;
+                    terrain_offset <= 10'd0;
                     game_started <= 1'b1;
                     score <= 16'd0;
                     score_frame_counter <= 3'd0;
