@@ -135,10 +135,6 @@ module dino_game (
             (dino_y < 11'sd287) &&
             ((dino_y + 11'sd48) > 11'sd241);
 
-        // 33 frame circa per completare il salto.
-        // Il margine aggiuntivo permette l'atterraggio.
-        cactus_gap_min = (({18'd0, terrain_speed_milli} * 32'd33) /
-                          32'd1000) + 32'd90;
 
         leftmost_index_comb = 2'd0;
         if (cactus_pos[1] < cactus_pos[leftmost_index_comb])
@@ -153,6 +149,27 @@ module dino_game (
         cactus_rightmost =
             cactus_pos[rightmost_index_comb] +
             $signed({5'd0, cactus_width[rightmost_index_comb]});
+
+        // Gap minimo proporzionale alla larghezza del gruppo
+        // e alla velocità del terreno.
+        cactus_gap_min =
+            (({25'd0, cactus_width[rightmost_index_comb]} *
+              {18'd0, terrain_speed_milli}) / 32'd1000)
+            + 11'd72;
+
+        // Aggiunta casuale fino a circa il 50% del gap minimo.
+        cactus_gap_random_product =
+            {8'd0, cactus_gap_min} *
+            {11'd0, random_lfsr[7:0]};
+
+        cactus_gap_extra = cactus_gap_random_product[18:9];
+
+        // Calcolo della nuova posizione con 13 bit,
+        // per evitare overflow durante la somma.
+        cactus_spawn_position =
+            $signed({cactus_rightmost[11], cactus_rightmost}) +
+            $signed({2'b00, cactus_gap_min}) +
+            $signed({2'b00, cactus_gap_extra});
 
         for (integer n = 0; n < 3; n = n + 1) begin
             if ((n != leftmost_index_comb) &&
