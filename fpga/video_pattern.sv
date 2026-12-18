@@ -31,7 +31,6 @@ module video_pattern (
     logic dino_pixel;
     logic dino_light_pixel;
 
-    // Dettagli mobili del terreno.
     logic terrain_detail_pixel;
     logic [10:0] terrain_x_sum;
     logic [9:0] terrain_world_x;
@@ -97,7 +96,6 @@ module video_pattern (
     `include "trex_sprite_data.svh"
     `include "cactus_sprite_data.svh"
 
-    // Conversione binario-decimale
     function automatic logic [19:0] bin_to_bcd(input logic [15:0] value);
         logic [35:0] work;
         integer i;
@@ -119,7 +117,6 @@ module video_pattern (
         end
     endfunction
 
-    // Font numerico a sette segmenti
     function automatic logic [6:0] digit_font(input logic [3:0] digit);
         begin
             case (digit)
@@ -138,9 +135,6 @@ module video_pattern (
         end
     endfunction
 
-    // Font lettere 5 x 7
-    // Codici: G=0, A=1, M=2, E=3, spazio=4,
-    //         O=5, V=6, R=7, H=8, I=9
     function automatic logic [4:0] letter_row(
         input logic [3:0] letter,
         input logic [2:0] row
@@ -262,7 +256,6 @@ module video_pattern (
         end
     endfunction
 
-    // Lettera corrispondente alla posizione nel testo GAME OVER
     function automatic logic [3:0] game_over_char(input integer index);
         begin
             case (index)
@@ -288,13 +281,11 @@ module video_pattern (
         dino_pixel = 0;
         dino_light_pixel = 0;
 
-        // Inizializzazione dettagli del terreno.
         terrain_detail_pixel = 1'b0;
         terrain_x_sum = 11'd0;
         terrain_world_x = 10'd0;
         terrain_pattern_x = 7'd0;
 
-        // Coordinate del terreno sincronizzate con lo scorrimento.
         terrain_x_sum = {1'b0, pixel_x} + {1'b0, terrain_offset};
 
         if (terrain_x_sum >= 11'd640)
@@ -304,9 +295,7 @@ module video_pattern (
 
         terrain_pattern_x = terrain_world_x[6:0];
 
-        // Trattini e piccoli sassolini del terreno.
         if (pixel_y >= 349 && pixel_y <= 359) begin
-
             if (terrain_pattern_x >= 7'd12 &&
                 terrain_pattern_x <= 7'd19 &&
                 pixel_y == 10'd352)
@@ -331,7 +320,6 @@ module video_pattern (
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
-        // Coordinate cactus estese a 17 bit per la sottrazione.
         cactus_rel_x0 = $signed({7'b0, pixel_x}) -
                         $signed({cactus_x0[15], cactus_x0});
         cactus_rel_x1 = $signed({7'b0, pixel_x}) -
@@ -507,10 +495,6 @@ module video_pattern (
         end
 
         // Pterodattilo originale Chrome Dino: 46 x 40 pixel.
-        // La posizione verticale è controllata da dino_game.
-        ptero_rel_x =
-            $signed({1'b0, pixel_x}) - ptero_x;
-
         if (ptero_rel_x >= 0 &&
             ptero_rel_x < 46 &&
             pixel_y >= ptero_y &&
@@ -536,13 +520,13 @@ module video_pattern (
         ptero_pixel =
             ptero_dark_pixel || ptero_light_pixel;
 
-        // Punteggio corrente.
+        // Punteggio corrente: ultima sequenza a destra.
         if (pixel_x >= 550 && pixel_x < 610 &&
-            pixel_y >= 30 && pixel_y < 48) begin
+            pixel_y >= 20 && pixel_y < 38) begin
 
             digit_index = (pixel_x - 550) / 12;
             digit_x = (pixel_x - 550) % 12;
-            digit_y = pixel_y - 30;
+            digit_y = pixel_y - 20;
 
             case (digit_index)
                 0: digit_value = score_bcd[19:16];
@@ -591,13 +575,13 @@ module video_pattern (
                 score_pixel = 1'b1;
         end
 
-        // Record: seconda riga numerica.
-        if (pixel_x >= 550 && pixel_x < 610 &&
-            pixel_y >= 55 && pixel_y < 73) begin
+        // Record personale: prima sequenza numerica dopo HI.
+        if (pixel_x >= 480 && pixel_x < 540 &&
+            pixel_y >= 20 && pixel_y < 38) begin
 
-            hi_digit_index = (pixel_x - 550) / 12;
-            hi_digit_x = (pixel_x - 550) % 12;
-            hi_digit_y = pixel_y - 55;
+            hi_digit_index = (pixel_x - 480) / 12;
+            hi_digit_x = (pixel_x - 480) % 12;
+            hi_digit_y = pixel_y - 20;
 
             case (hi_digit_index)
                 0: digit_value = high_score_bcd[19:16];
@@ -646,13 +630,13 @@ module video_pattern (
                 high_score_pixel = 1'b1;
         end
 
-        // Etichetta HI accanto al record.
-        if (pixel_x >= 518 && pixel_x < 542 &&
-            pixel_y >= 55 && pixel_y < 69) begin
+        // Etichetta HI prima del record.
+        if (pixel_x >= 450 && pixel_x < 474 &&
+            pixel_y >= 20 && pixel_y < 34) begin
 
-            hi_char_index = (pixel_x - 518) / 12;
-            hi_x = ((pixel_x - 518) % 12) / 2;
-            hi_y = (pixel_y - 55) / 2;
+            hi_char_index = (pixel_x - 450) / 12;
+            hi_x = ((pixel_x - 450) % 12) / 2;
+            hi_y = (pixel_y - 20) / 2;
 
             if (hi_char_index == 0)
                 hi_char = 4'd8;
@@ -686,21 +670,18 @@ module video_pattern (
             pixel_y >= 30 && pixel_y < 50)
             start_indicator_pixel = 1'b1;
 
-        // Sfondo.
         red   = 8'hFF;
         green = 8'hFF;
         blue  = 8'hFF;
 
         if (video_active) begin
 
-            // Linea del terreno.
             if (pixel_y == 347) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
             end
 
-            // Elementi grafici scuri.
             if (dino_pixel || terrain_detail_pixel ||
                 cactus_dark_pixel || ptero_dark_pixel ||
                 score_pixel || high_score_pixel ||
@@ -711,7 +692,6 @@ module video_pattern (
                 blue  = 8'h53;
             end
 
-            // Bordo chiaro originale del pterodattilo.
             if (ptero_light_pixel || dino_light_pixel ||
                 cactus_light_pixel) begin
                 red   = 8'hF7;
@@ -719,14 +699,13 @@ module video_pattern (
                 blue  = 8'hF7;
             end
 
-            // GAME OVER in rosso.
+            // GAME OVER grigio scuro come nell'immagine di riferimento.
             if (game_over_pixel) begin
-                red   = 8'hC0;
-                green = 8'h00;
-                blue  = 8'h00;
+                red   = 8'h53;
+                green = 8'h53;
+                blue  = 8'h53;
             end
 
-            // Indicatore: rosso in attesa, verde dopo l'avvio.
             if (start_indicator_pixel) begin
                 if (game_started) begin
                     red   = 8'h00;
