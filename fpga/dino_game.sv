@@ -150,6 +150,19 @@ module dino_game (
             cactus_pos[rightmost_index_comb] +
             $signed({5'd0, cactus_width[rightmost_index_comb]});
 
+        for (integer n = 0; n < 3; n = n + 1) begin
+            if ((n != leftmost_index_comb) &&
+                ((cactus_pos[n] +
+                  $signed({5'd0, cactus_width[n]})) > cactus_rightmost)) begin
+
+                cactus_rightmost =
+                    cactus_pos[n] +
+                    $signed({5'd0, cactus_width[n]});
+
+                rightmost_index_comb = n;
+            end
+        end
+
         // Gap minimo proporzionale alla larghezza del gruppo
         // e alla velocità del terreno.
         cactus_gap_min =
@@ -171,18 +184,6 @@ module dino_game (
             $signed({2'b00, cactus_gap_min}) +
             $signed({2'b00, cactus_gap_extra});
 
-        for (integer n = 0; n < 3; n = n + 1) begin
-            if ((n != leftmost_index_comb) &&
-                ((cactus_pos[n] +
-                  $signed({5'd0, cactus_width[n]})) > cactus_rightmost)) begin
-
-                cactus_rightmost =
-                    cactus_pos[n] +
-                    $signed({5'd0, cactus_width[n]});
-
-                rightmost_index_comb = n;
-            end
-        end
     end
 
     always_ff @(posedge pixel_clk) begin
