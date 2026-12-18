@@ -29,6 +29,11 @@ module video_pattern (
     logic [21:0] sprite_row;
     logic dino_pixel;
     logic dino_light_pixel;
+    // Dettagli mobili del terreno.
+    logic terrain_detail_pixel;
+    logic [10:0] terrain_x_sum;
+    logic [9:0] terrain_world_x;
+    logic [6:0] terrain_pattern_x;
 
     logic signed [11:0] pixel_y_signed;
 
