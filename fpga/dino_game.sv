@@ -17,18 +17,23 @@ module dino_game (
     output logic [1:0]         cactus_kind2,
 
     output logic signed [10:0] ptero_x,
+    output logic [9:0]         ptero_y,
     output logic              ptero_wing,
-    output logic [15:0]       score,
-    output logic [15:0]       high_score,
+    output logic [15:0]        score,
+    output logic [15:0]        high_score,
     output logic signed [10:0] dino_y,
     output logic              dino_run_frame,
-    output logic [9:0]        terrain_offset
+    output logic [9:0]         terrain_offset
 );
     localparam integer SCREEN_WIDTH = 640;
     localparam integer PTERO_WIDTH  = 46;
     localparam integer GROUND_Y     = 312;
     localparam integer JUMP_SPEED   = -16;
     localparam integer GRAVITY      = 1;
+
+    localparam logic [9:0] PTERO_Y_LOW  = 10'd310;
+    localparam logic [9:0] PTERO_Y_MID  = 10'd288;
+    localparam logic [9:0] PTERO_Y_HIGH = 10'd241;
 
     localparam logic [13:0] INITIAL_SPEED = 14'd6000;
     localparam logic [13:0] MAX_SPEED     = 14'd13000;
@@ -60,7 +65,6 @@ module dino_game (
     logic ptero_active;
     logic [15:0] random_lfsr;
 
-    // Memoria degli ultimi due tipi di cactus estratti.
     logic [1:0] cactus_last_kind;
     logic [1:0] cactus_previous_kind;
     logic [1:0] cactus_next_kind;
@@ -113,8 +117,6 @@ module dino_game (
         ptero_fraction_sum = {1'b0, ptero_fraction} +
                              {1'b0, ptero_speed_fraction};
 
-        // Altezza dei tre tipi: lo sprite occupa 50 pixel verticali.
-        // La larghezza dipende dal tipo: 25, 49 o 68 pixel.
         for (integer n = 0; n < 3; n = n + 1) begin
             case (cactus_kind[n])
                 2'd1: cactus_width[n] = 7'd25;
@@ -123,7 +125,6 @@ module dino_game (
             endcase
         end
 
-        // Estrazione casuale del prossimo tipo di cactus.
         case (random_lfsr[5:4])
             2'b00, 2'b01:
                 cactus_next_kind = 2'd1;
@@ -133,7 +134,6 @@ module dino_game (
                 cactus_next_kind = 2'd3;
         endcase
 
-        // Impedisce tre estrazioni consecutive dello stesso tipo.
         if ((cactus_next_kind == cactus_last_kind) &&
             (cactus_last_kind == cactus_previous_kind)) begin
 
@@ -166,7 +166,6 @@ module dino_game (
             (dino_y < 11'sd287) &&
             ((dino_y + 11'sd48) > 11'sd241);
 
-        // Individua il gruppo più a sinistra.
         leftmost_index_comb = 2'd0;
 
         if (cactus_pos[1] < cactus_pos[leftmost_index_comb])
@@ -175,12 +174,9 @@ module dino_game (
         if (cactus_pos[2] < cactus_pos[leftmost_index_comb])
             leftmost_index_comb = 2'd2;
 
-        // Individua il gruppo più a destra tra quelli non in uscita.
         rightmost_index_comb =
             (leftmost_index_comb == 2'd0) ? 2'd1 : 2'd0;
 
-        // Il bordo destro viene calcolato a 17 bit
-        // per mantenere il segno e la larghezza della coordinata.
         cactus_rightmost =
             $signed({cactus_pos[rightmost_index_comb][15],
                      cactus_pos[rightmost_index_comb]}) +
@@ -199,22 +195,17 @@ module dino_game (
             end
         end
 
-        // Gap minimo proporzionale alla larghezza del gruppo
-        // e alla velocità del terreno.
         cactus_gap_min =
             (({25'd0, cactus_width[rightmost_index_comb]} *
               {18'd0, terrain_speed_milli}) / 32'd1000)
             + 11'd72;
 
-        // Aggiunta casuale fino a circa il 50% del gap minimo.
         cactus_gap_random_product =
             {8'd0, cactus_gap_min} *
             {11'd0, random_lfsr[7:0]};
 
         cactus_gap_extra = cactus_gap_random_product[18:9];
 
-        // Calcolo della nuova posizione con 17 bit,
-        // per evitare overflow durante la somma.
         cactus_spawn_position =
             cactus_rightmost +
             $signed({2'b00, cactus_gap_min}) +
@@ -259,19 +250,23 @@ module dino_game (
             cactus_previous_kind <= 2'd0;
 
             ptero_x <= 11'sd850;
+            ptero_y <= PTERO_Y_HIGH;
             ptero_active <= 1'b0;
             ptero_wing <= 1'b0;
+
             dino_anim_counter <= 4'd0;
             dino_run_frame <= 1'b0;
             wing_counter <= 4'd0;
             score_frame_counter <= 3'd0;
             score <= 16'd0;
             high_score <= 16'd0;
+
             terrain_speed_milli <= INITIAL_SPEED;
             ptero_speed_milli <= 14'd0;
             cactus_fraction <= 10'd0;
             ptero_fraction <= 10'd0;
             random_lfsr <= 16'hACE1;
+
             dino_y <= GROUND_Y;
             dino_velocity <= 11'sd0;
             jump_pending <= 1'b0;
@@ -303,21 +298,22 @@ module dino_game (
                     cactus_kind[1] <= 2'd2;
                     cactus_kind[2] <= 2'd3;
 
-                    // Nuova partita: azzera solo lo storico dei tipi.
-                    // Il generatore casuale mantiene il proprio stato.
                     cactus_last_kind <= 2'd0;
                     cactus_previous_kind <= 2'd0;
 
                     ptero_x <= 11'sd850;
+                    ptero_y <= PTERO_Y_HIGH;
                     ptero_active <= 1'b0;
                     ptero_wing <= 1'b0;
                     wing_counter <= 4'd0;
+
                     dino_anim_counter <= 4'd0;
                     dino_run_frame <= 1'b0;
                     terrain_speed_milli <= INITIAL_SPEED;
                     ptero_speed_milli <= 14'd0;
                     cactus_fraction <= 10'd0;
                     ptero_fraction <= 10'd0;
+
                     dino_y <= GROUND_Y;
                     dino_velocity <= 11'sd0;
                     jump_pending <= 1'b0;
@@ -346,7 +342,6 @@ module dino_game (
                     if (terrain_speed_milli < MAX_SPEED)
                         terrain_speed_milli <= terrain_speed_milli + 14'd1;
 
-                    // Scorrimento del terreno sincronizzato con i cactus.
                     if (terrain_offset_sum >= 11'd640)
                         terrain_offset <= terrain_offset_sum - 11'd640;
                     else
@@ -388,7 +383,6 @@ module dino_game (
                     else
                         score_frame_counter <= score_frame_counter + 1'b1;
 
-                    // Tutti i gruppi scorrono alla velocità del terreno.
                     for (i = 0; i < 3; i = i + 1) begin
                         if (cactus_fraction_sum >= 11'd1000)
                             cactus_pos[i] <= cactus_pos[i] -
@@ -403,26 +397,21 @@ module dino_game (
                     else
                         cactus_fraction <= cactus_fraction_sum[9:0];
 
-                    // Quando il gruppo più a sinistra esce,
-                    // lo ricolloca dopo il gruppo più a destra.
                     if ($signed({cactus_pos[leftmost_index_comb][15],
                                  cactus_pos[leftmost_index_comb]}) <
                         -$signed({10'd0, cactus_width[leftmost_index_comb]})) begin
 
-                        // Usa il gap calcolato in funzione della larghezza
-                        // del gruppo e della velocità, con variabilità casuale.
-                        // La coordinata viene mantenuta a 16 bit senza saturazione artificiale.
                         cactus_pos[leftmost_index_comb] <=
                             cactus_spawn_position[15:0];
 
-                        // Aggiorna lo storico dei due ultimi tipi estratti.
                         cactus_previous_kind <= cactus_last_kind;
                         cactus_last_kind <= cactus_next_kind;
 
                         cactus_kind[leftmost_index_comb] <= cactus_next_kind;
                     end
 
-                    // Pterodattilo: logica originale mantenuta.
+                    // Pterodattilo: movimento e velocita' originali.
+                    // La quota viene estratta casualmente a ogni nuova apparizione.
                     if (!ptero_active) begin
                         ptero_x <= 11'sd850;
                         ptero_fraction <= 10'd0;
@@ -434,6 +423,13 @@ module dino_game (
                                 ptero_speed_milli <= terrain_speed_milli + PTERO_OFFSET;
                             else
                                 ptero_speed_milli <= terrain_speed_milli - PTERO_OFFSET;
+
+                            case (random_lfsr[2:1])
+                                2'b00: ptero_y <= PTERO_Y_LOW;
+                                2'b01: ptero_y <= PTERO_Y_MID;
+                                2'b10: ptero_y <= PTERO_Y_HIGH;
+                                default: ptero_y <= PTERO_Y_LOW;
+                            endcase
 
                             ptero_x <= 11'sd850;
                         end
