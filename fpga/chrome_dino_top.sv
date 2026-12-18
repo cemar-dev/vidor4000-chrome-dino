@@ -1,4 +1,3 @@
-
 module chrome_dino_top (
     input  wire       iCLK,
     input  wire       iRESETn,
@@ -33,20 +32,25 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    // Tre gruppi indipendenti di cactus: coordinate a 16 bit.
+    // Tre gruppi indipendenti di cactus.
     wire signed [15:0] cactus_x0;
     wire signed [15:0] cactus_x1;
     wire signed [15:0] cactus_x2;
+
     wire [1:0] cactus_kind0;
     wire [1:0] cactus_kind1;
     wire [1:0] cactus_kind2;
 
+    // Pterodattilo: posizione orizzontale e verticale.
     wire signed [10:0] ptero_x;
+    wire [9:0] ptero_y;
+    wire ptero_wing;
+
     wire signed [10:0] dino_y;
     wire dino_run_frame;
+
     wire [9:0] terrain_offset;
 
-    wire ptero_wing;
     wire [15:0] score;
     wire [15:0] high_score;
 
@@ -83,16 +87,22 @@ module chrome_dino_top (
         .game_jump      (game_jump),
         .game_started   (game_started),
         .game_over      (game_over),
+
         .cactus_x0      (cactus_x0),
         .cactus_x1      (cactus_x1),
         .cactus_x2      (cactus_x2),
+
         .cactus_kind0   (cactus_kind0),
         .cactus_kind1   (cactus_kind1),
         .cactus_kind2   (cactus_kind2),
+
         .ptero_x        (ptero_x),
+        .ptero_y        (ptero_y),
         .ptero_wing     (ptero_wing),
+
         .score          (score),
         .high_score     (high_score),
+
         .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
         .terrain_offset (terrain_offset)
@@ -102,21 +112,29 @@ module chrome_dino_top (
         .pixel_x        (pixel_x),
         .pixel_y        (pixel_y),
         .video_active   (video_active),
+
         .cactus_x0      (cactus_x0),
         .cactus_x1      (cactus_x1),
         .cactus_x2      (cactus_x2),
+
         .cactus_kind0   (cactus_kind0),
         .cactus_kind1   (cactus_kind1),
         .cactus_kind2   (cactus_kind2),
+
         .ptero_x        (ptero_x),
+        .ptero_y        (ptero_y),
         .ptero_wing     (ptero_wing),
+
         .score          (score),
         .high_score     (high_score),
+
         .game_started   (game_started),
         .game_over      (game_over),
+
         .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
         .terrain_offset (terrain_offset),
+
         .red            (red),
         .green          (green),
         .blue           (blue)
