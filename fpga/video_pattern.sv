@@ -10,6 +10,7 @@ module video_pattern (
     input  logic [1:0] cactus_kind1,
     input  logic [1:0] cactus_kind2,
     input  logic signed [10:0] ptero_x,
+    input  logic [9:0] ptero_y,
     input  logic       ptero_wing,
     input  logic [15:0] score,
     input  logic [15:0] high_score,
@@ -29,6 +30,7 @@ module video_pattern (
     logic [21:0] sprite_row;
     logic dino_pixel;
     logic dino_light_pixel;
+
     // Dettagli mobili del terreno.
     logic terrain_detail_pixel;
     logic [10:0] terrain_x_sum;
@@ -53,6 +55,7 @@ module video_pattern (
     logic [5:0] ptero_sprite_x;
     logic [5:0] ptero_sprite_y;
     logic [1:0] ptero_sprite_color;
+
     logic [5:0] trex_sprite_x;
     logic [5:0] trex_sprite_y;
     logic [1:0] trex_sprite_color;
@@ -284,13 +287,14 @@ module video_pattern (
         sprite_row = 22'b0;
         dino_pixel = 0;
         dino_light_pixel = 0;
+
         // Inizializzazione dettagli del terreno.
         terrain_detail_pixel = 1'b0;
         terrain_x_sum = 11'd0;
         terrain_world_x = 10'd0;
         terrain_pattern_x = 7'd0;
 
-        // Coordinata del terreno sincronizzata con lo scorrimento.
+        // Coordinate del terreno sincronizzate con lo scorrimento.
         terrain_x_sum = {1'b0, pixel_x} + {1'b0, terrain_offset};
 
         if (terrain_x_sum >= 11'd640)
@@ -303,32 +307,27 @@ module video_pattern (
         // Trattini e piccoli sassolini del terreno.
         if (pixel_y >= 349 && pixel_y <= 359) begin
 
-            // Trattino orizzontale.
             if (terrain_pattern_x >= 7'd12 &&
                 terrain_pattern_x <= 7'd19 &&
                 pixel_y == 10'd352)
                 terrain_detail_pixel = 1'b1;
 
-            // Piccolo dosso.
             if (terrain_pattern_x >= 7'd43 &&
                 terrain_pattern_x <= 7'd46 &&
                 pixel_y >= 10'd350 &&
                 pixel_y <= 10'd351)
                 terrain_detail_pixel = 1'b1;
 
-            // Sassolino.
             if (terrain_pattern_x >= 7'd83 &&
                 terrain_pattern_x <= 7'd85 &&
                 pixel_y == 10'd355)
                 terrain_detail_pixel = 1'b1;
 
-            // Secondo trattino.
             if (terrain_pattern_x >= 7'd105 &&
                 terrain_pattern_x <= 7'd111 &&
                 pixel_y == 10'd353)
                 terrain_detail_pixel = 1'b1;
         end
-
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
@@ -353,6 +352,7 @@ module video_pattern (
         ptero_sprite_x = 0;
         ptero_sprite_y = 0;
         ptero_sprite_color = 2'b00;
+
         trex_sprite_x = 0;
         trex_sprite_y = 0;
         trex_sprite_color = 2'b00;
@@ -389,7 +389,7 @@ module video_pattern (
         hi_x = 0;
         hi_y = 0;
 
-        // T-Rex animato a terra: 44 x 48 pixel
+        // T-Rex animato a terra: 44 x 48 pixel.
         if (dino_y == 11'sd312 &&
             pixel_x >= 90 && pixel_x < 134 &&
             pixel_y_signed >= dino_y &&
@@ -411,7 +411,7 @@ module video_pattern (
                 dino_light_pixel = 1'b1;
         end
 
-        // T-Rex: 22 x 24, ingrandito 2x
+        // T-Rex: 22 x 24, ingrandito 2x.
         if (dino_y != 11'sd312 &&
             pixel_x >= 90 && pixel_x < 134 &&
             pixel_y_signed >= dino_y &&
@@ -452,19 +452,18 @@ module video_pattern (
         end
 
         // Cactus originali Chrome Dino: tre gruppi indipendenti.
-        // Gli sprite dei cactus arrivano fino a y=359;
-        // la linea del terreno è posizionata a y=347-348.
-
         if (cactus_rel_x0 >= 0 &&
             ((cactus_kind0 == 2'd1 && cactus_rel_x0 < 25) ||
              (cactus_kind0 == 2'd2 && cactus_rel_x0 < 49) ||
              (cactus_kind0 == 2'd3 && cactus_rel_x0 < 68)) &&
             pixel_y >= 310 && pixel_y < 360) begin
+
             cactus_sprite_x = cactus_rel_x0[6:0];
             cactus_sprite_y = pixel_y - 10'd310;
             cactus_sprite_color = cactus_sprite_pixel(
                 cactus_kind0, cactus_sprite_x, cactus_sprite_y
             );
+
             if (cactus_sprite_color == 2'b01)
                 cactus_dark_pixel = 1'b1;
             else if (cactus_sprite_color == 2'b10)
@@ -476,11 +475,13 @@ module video_pattern (
              (cactus_kind1 == 2'd2 && cactus_rel_x1 < 49) ||
              (cactus_kind1 == 2'd3 && cactus_rel_x1 < 68)) &&
             pixel_y >= 310 && pixel_y < 360) begin
+
             cactus_sprite_x = cactus_rel_x1[6:0];
             cactus_sprite_y = pixel_y - 10'd310;
             cactus_sprite_color = cactus_sprite_pixel(
                 cactus_kind1, cactus_sprite_x, cactus_sprite_y
             );
+
             if (cactus_sprite_color == 2'b01)
                 cactus_dark_pixel = 1'b1;
             else if (cactus_sprite_color == 2'b10)
@@ -492,28 +493,31 @@ module video_pattern (
              (cactus_kind2 == 2'd2 && cactus_rel_x2 < 49) ||
              (cactus_kind2 == 2'd3 && cactus_rel_x2 < 68)) &&
             pixel_y >= 310 && pixel_y < 360) begin
+
             cactus_sprite_x = cactus_rel_x2[6:0];
             cactus_sprite_y = pixel_y - 10'd310;
             cactus_sprite_color = cactus_sprite_pixel(
                 cactus_kind2, cactus_sprite_x, cactus_sprite_y
             );
+
             if (cactus_sprite_color == 2'b01)
                 cactus_dark_pixel = 1'b1;
             else if (cactus_sprite_color == 2'b10)
                 cactus_light_pixel = 1'b1;
         end
 
-        // Pterodattilo originale Chrome Dino: 46 x 40 pixel
+        // Pterodattilo originale Chrome Dino: 46 x 40 pixel.
+        // La posizione verticale è controllata da dino_game.
         ptero_rel_x =
             $signed({1'b0, pixel_x}) - ptero_x;
 
         if (ptero_rel_x >= 0 &&
             ptero_rel_x < 46 &&
-            pixel_y >= 241 &&
-            pixel_y < 281) begin
+            pixel_y >= ptero_y &&
+            pixel_y < (ptero_y + 10'd40)) begin
 
             ptero_sprite_x = ptero_rel_x[5:0];
-            ptero_sprite_y = pixel_y - 10'd241;
+            ptero_sprite_y = pixel_y - ptero_y;
 
             ptero_sprite_color =
                 ptero_sprite_pixel(
@@ -532,7 +536,7 @@ module video_pattern (
         ptero_pixel =
             ptero_dark_pixel || ptero_light_pixel;
 
-        // Punteggio corrente
+        // Punteggio corrente.
         if (pixel_x >= 550 && pixel_x < 610 &&
             pixel_y >= 30 && pixel_y < 48) begin
 
@@ -587,7 +591,7 @@ module video_pattern (
                 score_pixel = 1'b1;
         end
 
-        // Record: seconda riga numerica
+        // Record: seconda riga numerica.
         if (pixel_x >= 550 && pixel_x < 610 &&
             pixel_y >= 55 && pixel_y < 73) begin
 
@@ -642,7 +646,7 @@ module video_pattern (
                 high_score_pixel = 1'b1;
         end
 
-        // Etichetta HI accanto al record
+        // Etichetta HI accanto al record.
         if (pixel_x >= 518 && pixel_x < 542 &&
             pixel_y >= 55 && pixel_y < 69) begin
 
@@ -661,7 +665,7 @@ module video_pattern (
                 hi_label_pixel = 1'b1;
         end
 
-        // Testo GAME OVER al centro dello schermo
+        // Testo GAME OVER al centro dello schermo.
         if (game_over &&
             pixel_x >= 212 && pixel_x < 428 &&
             pixel_y >= 210 && pixel_y < 238) begin
@@ -677,26 +681,26 @@ module video_pattern (
                 game_over_pixel = 1'b1;
         end
 
-        // Indicatore stato avvio FPGA
+        // Indicatore stato avvio FPGA.
         if (pixel_x >= 20 && pixel_x < 40 &&
             pixel_y >= 30 && pixel_y < 50)
             start_indicator_pixel = 1'b1;
 
-        // Sfondo
+        // Sfondo.
         red   = 8'hFF;
         green = 8'hFF;
         blue  = 8'hFF;
 
         if (video_active) begin
 
-            // Linea del terreno: un solo pixel di altezza.
+            // Linea del terreno.
             if (pixel_y == 347) begin
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
             end
 
-            // Elementi grafici scuri
+            // Elementi grafici scuri.
             if (dino_pixel || terrain_detail_pixel ||
                 cactus_dark_pixel || ptero_dark_pixel ||
                 score_pixel || high_score_pixel ||
@@ -707,7 +711,7 @@ module video_pattern (
                 blue  = 8'h53;
             end
 
-            // Bordo chiaro originale del pterodattilo
+            // Bordo chiaro originale del pterodattilo.
             if (ptero_light_pixel || dino_light_pixel ||
                 cactus_light_pixel) begin
                 red   = 8'hF7;
@@ -715,14 +719,14 @@ module video_pattern (
                 blue  = 8'hF7;
             end
 
-            // GAME OVER in rosso
+            // GAME OVER in rosso.
             if (game_over_pixel) begin
                 red   = 8'hC0;
                 green = 8'h00;
                 blue  = 8'h00;
             end
 
-            // Indicatore: rosso in attesa, verde dopo l'avvio
+            // Indicatore: rosso in attesa, verde dopo l'avvio.
             if (start_indicator_pixel) begin
                 if (game_started) begin
                     red   = 8'h00;
