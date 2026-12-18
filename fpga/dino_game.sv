@@ -91,6 +91,15 @@ module dino_game (
 
         cactus_fraction_sum = {1'b0, cactus_fraction} +
                               {1'b0, terrain_speed_fraction};
+        
+        terrain_step = {1'b0, terrain_speed_whole};
+
+        if (cactus_fraction_sum >= 11'd1000)
+            terrain_step = terrain_step + 5'd1;
+
+        terrain_offset_sum = {1'b0, terrain_offset} + terrain_step;
+
+
         ptero_fraction_sum = {1'b0, ptero_fraction} +
                              {1'b0, ptero_speed_fraction};
 
