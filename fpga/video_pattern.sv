@@ -756,11 +756,11 @@ module video_pattern (
 
         // Etichetta HI prima del record.
         if (pixel_x >= 450 && pixel_x < 474 &&
-            pixel_y >= 20 && pixel_y < 34) begin
+            pixel_y >= 20 && pixel_y < 38) begin
 
             hi_char_index = (pixel_x - 450) / 12;
             hi_x = ((pixel_x - 450) % 12) / 2;
-            hi_y = (pixel_y - 20) / 2;
+            hi_y = ((pixel_y - 20) * 7) / 18;
 
             if (hi_char_index == 0)
                 hi_char = 4'd8;
