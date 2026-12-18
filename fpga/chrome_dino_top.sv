@@ -33,10 +33,10 @@ module chrome_dino_top (
     wire [7:0] green;
     wire [7:0] blue;
 
-    // Tre gruppi indipendenti di cactus
-    wire signed [11:0] cactus_x0;
-    wire signed [11:0] cactus_x1;
-    wire signed [11:0] cactus_x2;
+    // Tre gruppi indipendenti di cactus: coordinate a 16 bit.
+    wire signed [15:0] cactus_x0;
+    wire signed [15:0] cactus_x1;
+    wire signed [15:0] cactus_x2;
     wire [1:0] cactus_kind0;
     wire [1:0] cactus_kind1;
     wire [1:0] cactus_kind2;
