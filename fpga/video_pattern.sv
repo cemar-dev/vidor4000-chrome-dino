@@ -332,13 +332,13 @@ module video_pattern (
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
-        // Coordinate cactus estese a 13 bit per la sottrazione.
-        cactus_rel_x0 = $signed({1'b0, pixel_x}) -
-                        $signed({cactus_x0[11], cactus_x0});
-        cactus_rel_x1 = $signed({1'b0, pixel_x}) -
-                        $signed({cactus_x1[11], cactus_x1});
-        cactus_rel_x2 = $signed({1'b0, pixel_x}) -
-                        $signed({cactus_x2[11], cactus_x2});
+        // Coordinate cactus estese a 17 bit per la sottrazione.
+        cactus_rel_x0 = $signed({7'b0, pixel_x}) -
+                        $signed({cactus_x0[15], cactus_x0});
+        cactus_rel_x1 = $signed({7'b0, pixel_x}) -
+                        $signed({cactus_x1[15], cactus_x1});
+        cactus_rel_x2 = $signed({7'b0, pixel_x}) -
+                        $signed({cactus_x2[15], cactus_x2});
 
         cactus_dark_pixel = 1'b0;
         cactus_light_pixel = 1'b0;
