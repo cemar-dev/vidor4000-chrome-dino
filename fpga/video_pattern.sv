@@ -37,9 +37,9 @@ module video_pattern (
 
     logic signed [11:0] pixel_y_signed;
 
-    logic signed [12:0] cactus_rel_x0;
-    logic signed [12:0] cactus_rel_x1;
-    logic signed [12:0] cactus_rel_x2;
+    logic signed [16:0] cactus_rel_x0;
+    logic signed [16:0] cactus_rel_x1;
+    logic signed [16:0] cactus_rel_x2;
     logic cactus_dark_pixel;
     logic cactus_light_pixel;
     logic [6:0] cactus_sprite_x;
