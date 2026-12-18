@@ -159,12 +159,13 @@ module dino_game (
                 cactus_collision = 1'b1;
         end
 
+        // Collisione pterodattilo: hitbox coerente con la quota corrente.
         ptero_collision =
             ptero_active &&
             (ptero_x < 11'sd134) &&
             ((ptero_x + PTERO_WIDTH) > 11'sd90) &&
-            (dino_y < 11'sd287) &&
-            ((dino_y + 11'sd48) > 11'sd241);
+            (dino_y < ($signed({1'b0, ptero_y}) + 11'sd40)) &&
+            ((dino_y + 11'sd48) > $signed({1'b0, ptero_y}));
 
         leftmost_index_comb = 2'd0;
 
