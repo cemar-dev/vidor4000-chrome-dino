@@ -60,6 +60,11 @@ module dino_game (
     logic ptero_active;
     logic [15:0] random_lfsr;
 
+    // Memoria degli ultimi due tipi di cactus estratti.
+    logic [1:0] cactus_last_kind;
+    logic [1:0] cactus_previous_kind;
+    logic [1:0] cactus_next_kind;
+
     logic game_start_meta, game_start_sync, game_start_prev;
     logic game_start_armed;
     logic game_jump_meta, game_jump_sync, game_jump_prev;
@@ -115,6 +120,32 @@ module dino_game (
                 2'd1: cactus_width[n] = 7'd25;
                 2'd2: cactus_width[n] = 7'd49;
                 default: cactus_width[n] = 7'd68;
+            endcase
+        end
+
+        // Estrazione casuale del prossimo tipo di cactus.
+        case (random_lfsr[5:4])
+            2'b00, 2'b01:
+                cactus_next_kind = 2'd1;
+            2'b10:
+                cactus_next_kind = 2'd2;
+            default:
+                cactus_next_kind = 2'd3;
+        endcase
+
+        // Impedisce tre estrazioni consecutive dello stesso tipo.
+        if ((cactus_next_kind == cactus_last_kind) &&
+            (cactus_last_kind == cactus_previous_kind)) begin
+
+            case (cactus_last_kind)
+                2'd1:
+                    cactus_next_kind = random_lfsr[6] ? 2'd2 : 2'd3;
+
+                2'd2:
+                    cactus_next_kind = random_lfsr[6] ? 2'd1 : 2'd3;
+
+                default:
+                    cactus_next_kind = random_lfsr[6] ? 2'd1 : 2'd2;
             endcase
         end
 
@@ -224,6 +255,9 @@ module dino_game (
             cactus_kind[1] <= 2'd2;
             cactus_kind[2] <= 2'd3;
 
+            cactus_last_kind <= 2'd0;
+            cactus_previous_kind <= 2'd0;
+
             ptero_x <= 11'sd850;
             ptero_active <= 1'b0;
             ptero_wing <= 1'b0;
@@ -269,6 +303,11 @@ module dino_game (
                     cactus_kind[1] <= 2'd2;
                     cactus_kind[2] <= 2'd3;
 
+                    // Nuova partita: azzera solo lo storico dei tipi.
+                    // Il generatore casuale mantiene il proprio stato.
+                    cactus_last_kind <= 2'd0;
+                    cactus_previous_kind <= 2'd0;
+
                     ptero_x <= 11'sd850;
                     ptero_active <= 1'b0;
                     ptero_wing <= 1'b0;
@@ -279,7 +318,6 @@ module dino_game (
                     ptero_speed_milli <= 14'd0;
                     cactus_fraction <= 10'd0;
                     ptero_fraction <= 10'd0;
-                    random_lfsr <= 16'hACE1;
                     dino_y <= GROUND_Y;
                     dino_velocity <= 11'sd0;
                     jump_pending <= 1'b0;
@@ -377,14 +415,11 @@ module dino_game (
                         cactus_pos[leftmost_index_comb] <=
                             cactus_spawn_position[15:0];
 
-                        case (random_lfsr[5:4])
-                            2'b00, 2'b01:
-                                cactus_kind[leftmost_index_comb] <= 2'd1;
-                            2'b10:
-                                cactus_kind[leftmost_index_comb] <= 2'd2;
-                            default:
-                                cactus_kind[leftmost_index_comb] <= 2'd3;
-                        endcase
+                        // Aggiorna lo storico dei due ultimi tipi estratti.
+                        cactus_previous_kind <= cactus_last_kind;
+                        cactus_last_kind <= cactus_next_kind;
+
+                        cactus_kind[leftmost_index_comb] <= cactus_next_kind;
                     end
 
                     // Pterodattilo: logica originale mantenuta.
