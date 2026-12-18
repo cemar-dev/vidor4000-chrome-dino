@@ -44,6 +44,7 @@ module chrome_dino_top (
     wire signed [10:0] ptero_x;
     wire signed [10:0] dino_y;
     wire dino_run_frame;
+    wire [9:0] terrain_offset;
 
     wire ptero_wing;
     wire [15:0] score;
