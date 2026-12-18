@@ -53,6 +53,8 @@ module dino_game (
     logic [9:0] cactus_fraction;
     logic [9:0] ptero_fraction;
     logic [10:0] cactus_fraction_sum;
+    logic [4:0]  terrain_step;
+    logic [10:0] terrain_offset_sum;
     logic [10:0] ptero_fraction_sum;
 
     logic ptero_active;
