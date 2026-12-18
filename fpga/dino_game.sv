@@ -141,13 +141,25 @@ module dino_game (
         if (cactus_pos[2] < cactus_pos[leftmost_index_comb])
             leftmost_index_comb = 2'd2;
 
-        cactus_rightmost = 12'sd640;
+        // Individua il gruppo più a destra tra quelli non in uscita.
+        rightmost_index_comb =
+            (leftmost_index_comb == 2'd0) ? 2'd1 : 2'd0;
+
+        cactus_rightmost =
+            cactus_pos[rightmost_index_comb] +
+            $signed({5'd0, cactus_width[rightmost_index_comb]});
+
         for (integer n = 0; n < 3; n = n + 1) begin
             if ((n != leftmost_index_comb) &&
-                (cactus_pos[n] + $signed({5'd0, cactus_width[n]})) >
-                cactus_rightmost)
+                ((cactus_pos[n] +
+                  $signed({5'd0, cactus_width[n]})) > cactus_rightmost)) begin
+
                 cactus_rightmost =
-                    cactus_pos[n] + $signed({5'd0, cactus_width[n]});
+                    cactus_pos[n] +
+                    $signed({5'd0, cactus_width[n]});
+
+                rightmost_index_comb = n;
+            end
         end
     end
 
