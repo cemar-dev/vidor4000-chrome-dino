@@ -284,6 +284,11 @@ module video_pattern (
         sprite_row = 22'b0;
         dino_pixel = 0;
         dino_light_pixel = 0;
+        // Inizializzazione dettagli del terreno.
+        terrain_detail_pixel = 1'b0;
+        terrain_x_sum = 11'd0;
+        terrain_world_x = 10'd0;
+        terrain_pattern_x = 7'd0;
 
         pixel_y_signed = $signed({2'b00, pixel_y});
 
