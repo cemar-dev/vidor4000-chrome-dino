@@ -290,6 +290,17 @@ module video_pattern (
         terrain_world_x = 10'd0;
         terrain_pattern_x = 7'd0;
 
+        // Coordinata del terreno sincronizzata con lo scorrimento.
+        terrain_x_sum = {1'b0, pixel_x} + {1'b0, terrain_offset};
+
+        if (terrain_x_sum >= 11'd640)
+            terrain_world_x = terrain_x_sum - 11'd640;
+        else
+            terrain_world_x = terrain_x_sum[9:0];
+
+        terrain_pattern_x = terrain_world_x[6:0];
+
+
         pixel_y_signed = $signed({2'b00, pixel_y});
 
         // Coordinate cactus estese a 13 bit per la sottrazione.
