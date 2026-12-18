@@ -102,30 +102,83 @@ module video_pattern (
     `include "trex_sprite_data.svh"
     `include "cactus_sprite_data.svh"
 
-    function automatic logic cloud_shape(
+    // Sagoma esterna della nuvola: 46 x 14 pixel.
+    function automatic logic cloud_outer(
         input logic [5:0] x,
         input logic [4:0] y
     );
         begin
-            cloud_shape = 1'b0;
+            cloud_outer = 1'b0;
 
-            // Nuvola pixel art di 46 x 14 pixel.
-            if (y >= 9 && y <= 12 && x >= 5 && x <= 40)
-                cloud_shape = 1'b1;
-            if (y >= 6 && y <= 10 && x >= 2 && x <= 12)
-                cloud_shape = 1'b1;
-            if (y >= 2 && y <= 10 && x >= 12 && x <= 26)
-                cloud_shape = 1'b1;
-            if (y >= 4 && y <= 10 && x >= 24 && x <= 36)
-                cloud_shape = 1'b1;
-            if (y >= 7 && y <= 11 && x >= 34 && x <= 44)
-                cloud_shape = 1'b1;
+            case (y)
+                // Gobba centrale
+                0:  cloud_outer = (x >= 22 && x <= 25);
+                1:  cloud_outer = (x >= 19 && x <= 28);
+                2:  cloud_outer = (x >= 17 && x <= 30);
+                3:  cloud_outer = (x >= 16 && x <= 32);
 
-            if ((x < 5 && y > 9) ||
-                (x > 40 && y > 10) ||
-                (x < 2 && y < 8) ||
-                (x > 44 && y < 9))
-                cloud_shape = 1'b0;
+                // Gobba centrale e gobba destra
+                4:  cloud_outer =
+                    ((x >= 15 && x <= 33) ||
+                     (x >= 36 && x <= 39));
+
+                // Gobba sinistra e raccordi
+                5:  cloud_outer =
+                    ((x >= 7 && x <= 12) ||
+                     (x >= 15 && x <= 41));
+
+                6:  cloud_outer = (x >= 5 && x <= 42);
+                7:  cloud_outer = (x >= 4 && x <= 43);
+                8:  cloud_outer = (x >= 3 && x <= 44);
+                9:  cloud_outer = (x >= 2 && x <= 44);
+
+                // Base piatta
+                10: cloud_outer = (x >= 2 && x <= 44);
+                11: cloud_outer = (x >= 2 && x <= 44);
+                12: cloud_outer = (x >= 2 && x <= 44);
+                13: cloud_outer = (x >= 3 && x <= 43);
+
+                default: cloud_outer = 1'b0;
+            endcase
+        end
+    endfunction
+
+    // Contorno automatico a quattro vicini.
+    function automatic logic cloud_shape(
+        input logic [5:0] x,
+        input logic [4:0] y
+    );
+        logic current_pixel;
+        logic left_pixel;
+        logic right_pixel;
+        logic up_pixel;
+        logic down_pixel;
+
+        begin
+            current_pixel = cloud_outer(x, y);
+
+            left_pixel  = 1'b0;
+            right_pixel = 1'b0;
+            up_pixel    = 1'b0;
+            down_pixel  = 1'b0;
+
+            if (x > 0)
+                left_pixel = cloud_outer(x - 6'd1, y);
+
+            if (x < 45)
+                right_pixel = cloud_outer(x + 6'd1, y);
+
+            if (y > 0)
+                up_pixel = cloud_outer(x, y - 5'd1);
+
+            if (y < 13)
+                down_pixel = cloud_outer(x, y + 5'd1);
+
+            cloud_shape = current_pixel &&
+                          !(left_pixel &&
+                            right_pixel &&
+                            up_pixel &&
+                            down_pixel);
         end
     endfunction
 
