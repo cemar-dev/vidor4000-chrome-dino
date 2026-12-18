@@ -315,24 +315,24 @@ module video_pattern (
 
                 4'd8: begin
                     case (row)
-                        0: letter_row = 5'b10001;
-                        1: letter_row = 5'b10001;
-                        2: letter_row = 5'b10001;
+                        0: letter_row = 5'b11011;
+                        1: letter_row = 5'b11011;
+                        2: letter_row = 5'b11011;
                         3: letter_row = 5'b11111;
-                        4: letter_row = 5'b10001;
-                        5: letter_row = 5'b10001;
-                        6: letter_row = 5'b10001;
+                        4: letter_row = 5'b11011;
+                        5: letter_row = 5'b11011;
+                        6: letter_row = 5'b11011;
                     endcase
                 end
 
                 4'd9: begin
                     case (row)
                         0: letter_row = 5'b11111;
-                        1: letter_row = 5'b00100;
-                        2: letter_row = 5'b00100;
-                        3: letter_row = 5'b00100;
-                        4: letter_row = 5'b00100;
-                        5: letter_row = 5'b00100;
+                        1: letter_row = 5'b01110;
+                        2: letter_row = 5'b01110;
+                        3: letter_row = 5'b01110;
+                        4: letter_row = 5'b01110;
+                        5: letter_row = 5'b01110;
                         6: letter_row = 5'b11111;
                     endcase
                 end
