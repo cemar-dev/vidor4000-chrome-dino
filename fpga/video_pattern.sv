@@ -17,6 +17,7 @@ module video_pattern (
     input  logic       game_over,
     input  logic signed [10:0] dino_y,
     input  logic dino_run_frame,
+    input  logic [9:0] terrain_offset,
 
     output logic [7:0] red,
     output logic [7:0] green,
