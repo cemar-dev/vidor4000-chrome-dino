@@ -21,7 +21,8 @@ module dino_game (
     output logic [15:0]       score,
     output logic [15:0]       high_score,
     output logic signed [10:0] dino_y,
-    output logic              dino_run_frame
+    output logic              dino_run_frame,
+    output logic [9:0]        terrain_offset
 );
     localparam integer SCREEN_WIDTH = 640;
     localparam integer PTERO_WIDTH  = 46;
