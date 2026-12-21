@@ -83,9 +83,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/hdmi_tx.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/dino_game.sv
 
 # Pull-up ingressi controller
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[0]}
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[1]}
-set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[2]}
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bMKR_D[0]
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bMKR_D[1]
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bMKR_D[2]
 EOF
 
 echo "Integrazione Vidor completata"
