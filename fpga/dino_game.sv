@@ -5,6 +5,7 @@ module dino_game (
     input  logic              frame_tick,
     input  logic              game_start,
     input  logic              game_jump,
+    input  logic              game_duck,
 
     output logic              game_started,
     output logic              game_over,
@@ -23,6 +24,7 @@ module dino_game (
     output logic [15:0]        high_score,
     output logic signed [10:0] dino_y,
     output logic              dino_run_frame,
+    output logic              dino_duck,
     output logic [9:0]         terrain_offset
 );
     localparam integer SCREEN_WIDTH = 640;
@@ -73,6 +75,11 @@ module dino_game (
     logic game_start_armed;
     logic game_jump_meta, game_jump_sync, game_jump_prev;
 
+    // Sincronizzazione del comando abbassamento.
+    // game_duck e' attivo LOW.
+    logic game_duck_meta;
+    logic game_duck_sync;
+
     logic cactus_collision;
     logic ptero_collision;
 
@@ -90,6 +97,15 @@ module dino_game (
     logic [1:0] leftmost_index_comb;
     logic [1:0] rightmost_index_comb;
     integer i;
+
+    // Il T-Rex puo' abbassarsi solo durante la partita,
+    // quando non sta saltando e il comando e' premuto.
+    always_comb begin
+        dino_duck = game_started &&
+                    !game_over &&
+                    !is_jumping &&
+                    !game_duck_sync;
+    end
 
     assign cactus_x0 = cactus_pos[0];
     assign cactus_x1 = cactus_pos[1];
@@ -215,22 +231,31 @@ module dino_game (
             $signed({2'b00, cactus_gap_extra});
     end
 
+    // Sincronizzazione degli ingressi.
     always_ff @(posedge pixel_clk) begin
         if (reset) begin
             game_start_meta <= 1'b1;
             game_start_sync <= 1'b1;
             game_start_prev <= 1'b1;
+
             game_jump_meta <= 1'b1;
             game_jump_sync <= 1'b1;
             game_jump_prev <= 1'b1;
+
+            game_duck_meta <= 1'b1;
+            game_duck_sync <= 1'b1;
         end
         else begin
             game_start_meta <= game_start;
             game_start_sync <= game_start_meta;
             game_start_prev <= game_start_sync;
+
             game_jump_meta <= game_jump;
             game_jump_sync <= game_jump_meta;
             game_jump_prev <= game_jump_sync;
+
+            game_duck_meta <= game_duck;
+            game_duck_sync <= game_duck_meta;
         end
     end
 
