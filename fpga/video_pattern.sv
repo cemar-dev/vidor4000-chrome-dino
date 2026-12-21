@@ -515,10 +515,10 @@ module video_pattern (
             pixel_y_signed < 11'sd360) begin
 
             trex_duck_sprite_x =
-                ((pixel_x - 10'd90) * 7'd59) / 7'd44;
+                ({6'd0, (pixel_x - 10'd90)} * 16'd58) / 16'd43;
 
             trex_duck_sprite_y =
-                ((pixel_y_signed - 11'sd341) * 6'd25) / 6'd19;
+                ({4'd0, (pixel_y_signed - 12'sd341)} * 16'd24) / 16'd18;
 
             trex_duck_sprite_color = trex_duck_sprite_pixel(
                 dino_run_frame,
