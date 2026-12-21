@@ -6,6 +6,7 @@ module chrome_dino_top (
 
     input  wire       game_start,
     input  wire       game_jump,
+    input  wire       game_duck,
 
     output wire [2:0] oHDMI_TX,
     output wire       oHDMI_CLK,
@@ -47,6 +48,7 @@ module chrome_dino_top (
 
     wire signed [10:0] dino_y;
     wire dino_run_frame;
+    wire dino_duck;
 
     wire [9:0] terrain_offset;
 
@@ -136,6 +138,7 @@ module chrome_dino_top (
         .frame_tick     (frame_tick),
         .game_start     (game_start),
         .game_jump      (game_jump),
+        .game_duck      (game_duck),
         .game_started   (game_started),
         .game_over      (game_over),
 
@@ -156,6 +159,7 @@ module chrome_dino_top (
 
         .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
+        .dino_duck      (dino_duck),
         .terrain_offset (terrain_offset)
     );
 
@@ -184,6 +188,7 @@ module chrome_dino_top (
 
         .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
+        .dino_duck      (dino_duck),
         .terrain_offset (terrain_offset),
         .cloud_offset   (cloud_offset),
 
