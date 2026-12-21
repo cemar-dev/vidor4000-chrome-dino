@@ -47,6 +47,9 @@ chrome_dino_top dino_video (
     // D1: salto del dinosauro
     .game_jump  (bMKR_D[1]),
 
+    // D2: abbassamento del dinosauro
+    .game_duck  (bMKR_D[2]),
+
     .oHDMI_TX   (oHDMI_TX),
     .oHDMI_CLK  (oHDMI_CLK),
     .bHDMI_SCL  (bHDMI_SCL),
@@ -82,6 +85,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/dino_game.sv
 # Pull-up ingressi controller
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[0]}
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[1]}
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to {bMKR_D[2]}
 EOF
 
 echo "Integrazione Vidor completata"
