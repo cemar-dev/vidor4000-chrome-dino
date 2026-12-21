@@ -1,4 +1,4 @@
-```cpp
+
 #include <VidorBaseMbox.h>
 #include <PS4USB.h>
 
@@ -85,7 +85,7 @@ void loop() {
 
         } else {
 
-            // Pressioni successive: salto su D1
+            // Pressioni successive: salto o riavvio dopo Game Over
             digitalWrite(FPGA_JUMP_PIN, LOW);
             jumpPulseUntil = millis() + PULSE_MS;
         }
@@ -94,6 +94,7 @@ void loop() {
     }
 
     // Abbassamento T-Rex: D-pad verso il basso
+    // D2 LOW mentre DOWN è premuto, HIGH al rilascio
     if (connected && PS4.getButtonPress(DOWN)) {
         digitalWrite(FPGA_DUCK_PIN, LOW);
     } else {
@@ -124,4 +125,3 @@ void loop() {
         PS4.setLed(Green);
     }
 }
-```
