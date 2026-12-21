@@ -505,16 +505,20 @@ module video_pattern (
         hi_x = 0;
         hi_y = 0;
 
-        // T-Rex abbassato: 59 x 25 pixel, ingrandito 2x.
-        // Il bordo sinistro rimane fisso a X=90.
+        // T-Rex abbassato: 44 x 19 pixel.
+        // Stessa larghezza del T-Rex che corre, proporzioni mantenute.
+        // Il bordo sinistro resta fisso a X=90 e i piedi a Y=359.
         if (dino_duck &&
             dino_y == 11'sd312 &&
-            pixel_x >= 90 && pixel_x < 208 &&
-            pixel_y_signed >= dino_y &&
-            pixel_y_signed < (dino_y + 11'sd50)) begin
+            pixel_x >= 90 && pixel_x < 134 &&
+            pixel_y_signed >= 11'sd341 &&
+            pixel_y_signed < 11'sd360) begin
 
-            trex_duck_sprite_x = (pixel_x - 10'd90) >> 1;
-            trex_duck_sprite_y = (pixel_y_signed - dino_y) >>> 1;
+            trex_duck_sprite_x =
+                ((pixel_x - 10'd90) * 7'd59) / 7'd44;
+
+            trex_duck_sprite_y =
+                ((pixel_y_signed - 11'sd341) * 6'd25) / 6'd19;
 
             trex_duck_sprite_color = trex_duck_sprite_pixel(
                 dino_run_frame,
@@ -524,6 +528,9 @@ module video_pattern (
 
             if (trex_duck_sprite_color == 2'b01)
                 dino_pixel = 1'b1;
+
+            if (trex_duck_sprite_color == 2'b10)
+                dino_light_pixel = 1'b1;
         end
 
         // T-Rex animato a terra: 44 x 48 pixel.
