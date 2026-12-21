@@ -52,6 +52,8 @@ module dino_game (
 
     logic [13:0] terrain_speed_milli;
     logic [13:0] ptero_speed_milli;
+    logic ptero_speed_fast;
+
     logic [3:0] terrain_speed_whole;
     logic [9:0] terrain_speed_fraction;
     logic [4:0] ptero_speed_whole;
@@ -123,6 +125,13 @@ module dino_game (
     always_comb begin
         terrain_speed_whole = terrain_speed_milli / 14'd1000;
         terrain_speed_fraction = terrain_speed_milli % 14'd1000;
+
+        // La velocita' dello pterodattilo segue sempre
+        // quella corrente del terreno, mantenendo lo scarto scelto allo spawn.
+        ptero_speed_milli = ptero_speed_fast ?
+            (terrain_speed_milli + PTERO_OFFSET) :
+            (terrain_speed_milli - PTERO_OFFSET);
+
         ptero_speed_whole = ptero_speed_milli / 14'd1000;
         ptero_speed_fraction = ptero_speed_milli % 14'd1000;
 
@@ -298,6 +307,7 @@ module dino_game (
             ptero_y <= PTERO_Y_HIGH;
             ptero_active <= 1'b0;
             ptero_wing <= 1'b0;
+            ptero_speed_fast <= 1'b0;
 
             dino_anim_counter <= 4'd0;
             dino_run_frame <= 1'b0;
@@ -307,7 +317,6 @@ module dino_game (
             high_score <= 16'd0;
 
             terrain_speed_milli <= INITIAL_SPEED;
-            ptero_speed_milli <= 14'd0;
             cactus_fraction <= 10'd0;
             ptero_fraction <= 10'd0;
             random_lfsr <= 16'hACE1;
@@ -350,12 +359,12 @@ module dino_game (
                     ptero_y <= PTERO_Y_HIGH;
                     ptero_active <= 1'b0;
                     ptero_wing <= 1'b0;
+                    ptero_speed_fast <= 1'b0;
                     wing_counter <= 4'd0;
 
                     dino_anim_counter <= 4'd0;
                     dino_run_frame <= 1'b0;
                     terrain_speed_milli <= INITIAL_SPEED;
-                    ptero_speed_milli <= 14'd0;
                     cactus_fraction <= 10'd0;
                     ptero_fraction <= 10'd0;
 
@@ -455,19 +464,15 @@ module dino_game (
                         cactus_kind[leftmost_index_comb] <= cactus_next_kind;
                     end
 
-                    // Pterodattilo: movimento e velocita' originali.
-                    // La quota viene estratta casualmente a ogni nuova apparizione.
+                    // Pterodattilo: velocita' aggiornata in base al terreno.
+                    // Il segno dello scarto casuale viene scelto allo spawn.
                     if (!ptero_active) begin
                         ptero_x <= 11'sd850;
                         ptero_fraction <= 10'd0;
 
                         if (terrain_speed_milli >= PTERO_LIMIT) begin
                             ptero_active <= 1'b1;
-
-                            if (random_lfsr[0])
-                                ptero_speed_milli <= terrain_speed_milli + PTERO_OFFSET;
-                            else
-                                ptero_speed_milli <= terrain_speed_milli - PTERO_OFFSET;
+                            ptero_speed_fast <= random_lfsr[0];
 
                             case (random_lfsr[2:1])
                                 2'b00: ptero_y <= PTERO_Y_LOW;
