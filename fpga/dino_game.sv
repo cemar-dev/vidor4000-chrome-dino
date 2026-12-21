@@ -83,6 +83,12 @@ module dino_game (
     logic cactus_collision;
     logic ptero_collision;
 
+    // Hitbox del T-Rex: cambia solo durante l'abbassamento.
+    logic signed [10:0] dino_hitbox_left;
+    logic signed [10:0] dino_hitbox_right;
+    logic signed [10:0] dino_hitbox_top;
+    logic signed [10:0] dino_hitbox_bottom;
+
     logic signed [15:0] cactus_pos [0:2];
     logic [1:0] cactus_kind [0:2];
     logic [6:0] cactus_width [0:2];
@@ -165,24 +171,35 @@ module dino_game (
             endcase
         end
 
+        // Hitbox del T-Rex.
+        // In piedi resta invariata; abbassato segue lo sprite 2x,
+        // con margine sul muso e altezza utile ridotta.
+        dino_hitbox_left = 11'sd90;
+        dino_hitbox_right = dino_duck ? 11'sd200 : 11'sd134;
+        dino_hitbox_top = dino_duck ? 11'sd324 : dino_y;
+        dino_hitbox_bottom = dino_duck ? 11'sd360 :
+                             (dino_y + 11'sd48);
+
         cactus_collision = 1'b0;
         for (integer n = 0; n < 3; n = n + 1) begin
-            if (($signed({cactus_pos[n][15], cactus_pos[n]}) < 17'sd134) &&
+            if (($signed({cactus_pos[n][15], cactus_pos[n]}) <
+                 dino_hitbox_right) &&
                 (($signed({cactus_pos[n][15], cactus_pos[n]}) +
-                  $signed({10'd0, cactus_width[n]})) > 17'sd90) &&
-                (dino_y < 11'sd360) &&
-                ((dino_y + 11'sd48) > 11'sd310))
+                  $signed({10'd0, cactus_width[n]})) > dino_hitbox_left) &&
+                (dino_hitbox_top < 11'sd360) &&
+                (dino_hitbox_bottom > 11'sd310))
                 cactus_collision = 1'b1;
         end
 
-        // Collisione pterodattilo: hitbox ridotta rispetto allo sprite.
+        // Collisione pterodattilo: le tre quote restano invariate.
+        // L'abbassamento riduce l'altezza utile e allarga la hitbox X.
         ptero_collision =
             ptero_active &&
-            ((ptero_x + 11'sd5) < 11'sd134) &&
-            ((ptero_x + 11'sd41) > 11'sd90) &&
-            (dino_y <
+            ((ptero_x + 11'sd5) < dino_hitbox_right) &&
+            ((ptero_x + 11'sd41) > dino_hitbox_left) &&
+            (dino_hitbox_top <
                 ($signed({1'b0, ptero_y}) + 11'sd34)) &&
-            ((dino_y + 11'sd48) >
+            (dino_hitbox_bottom >
                 ($signed({1'b0, ptero_y}) + 11'sd6));
 
         leftmost_index_comb = 2'd0;
