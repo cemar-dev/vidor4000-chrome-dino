@@ -1,4 +1,3 @@
-
 module video_pattern (
     input  logic [9:0] pixel_x,
     input  logic [9:0] pixel_y,
@@ -18,6 +17,7 @@ module video_pattern (
     input  logic       game_over,
     input  logic signed [10:0] dino_y,
     input  logic dino_run_frame,
+    input  logic dino_duck,
     input  logic [9:0] terrain_offset,
     input  logic [9:0] cloud_offset,
 
@@ -65,6 +65,10 @@ module video_pattern (
     logic [5:0] trex_sprite_y;
     logic [1:0] trex_sprite_color;
 
+    logic [5:0] trex_duck_sprite_x;
+    logic [4:0] trex_duck_sprite_y;
+    logic [1:0] trex_duck_sprite_color;
+
     logic [19:0] score_bcd;
     logic [19:0] high_score_bcd;
 
@@ -100,6 +104,7 @@ module video_pattern (
 
     `include "ptero_sprite_data.svh"
     `include "trex_sprite_data.svh"
+    `include "trex_duck_sprite_data.svh"
     `include "cactus_sprite_data.svh"
 
     // Sagoma esterna della nuvola: 46 x 14 pixel.
@@ -111,18 +116,15 @@ module video_pattern (
             cloud_outer = 1'b0;
 
             case (y)
-                // Gobba centrale
                 0:  cloud_outer = (x >= 22 && x <= 25);
                 1:  cloud_outer = (x >= 19 && x <= 28);
                 2:  cloud_outer = (x >= 17 && x <= 30);
                 3:  cloud_outer = (x >= 16 && x <= 32);
 
-                // Gobba centrale e gobba destra
                 4:  cloud_outer =
                     ((x >= 15 && x <= 33) ||
                      (x >= 36 && x <= 39));
 
-                // Gobba sinistra e raccordi
                 5:  cloud_outer =
                     ((x >= 7 && x <= 12) ||
                      (x >= 15 && x <= 41));
@@ -132,7 +134,6 @@ module video_pattern (
                 8:  cloud_outer = (x >= 3 && x <= 44);
                 9:  cloud_outer = (x >= 2 && x <= 44);
 
-                // Base piatta
                 10: cloud_outer = (x >= 2 && x <= 44);
                 11: cloud_outer = (x >= 2 && x <= 44);
                 12: cloud_outer = (x >= 2 && x <= 44);
@@ -346,15 +347,15 @@ module video_pattern (
     function automatic logic [3:0] game_over_char(input integer index);
         begin
             case (index)
-                0: game_over_char = 4'd0; // G
-                1: game_over_char = 4'd1; // A
-                2: game_over_char = 4'd2; // M
-                3: game_over_char = 4'd3; // E
-                4: game_over_char = 4'd4; // spazio
-                5: game_over_char = 4'd5; // O
-                6: game_over_char = 4'd6; // V
-                7: game_over_char = 4'd3; // E
-                default: game_over_char = 4'd7; // R
+                0: game_over_char = 4'd0;
+                1: game_over_char = 4'd1;
+                2: game_over_char = 4'd2;
+                3: game_over_char = 4'd3;
+                4: game_over_char = 4'd4;
+                5: game_over_char = 4'd5;
+                6: game_over_char = 4'd6;
+                7: game_over_char = 4'd3;
+                default: game_over_char = 4'd7;
             endcase
         end
     endfunction
@@ -468,6 +469,9 @@ module video_pattern (
         trex_sprite_x = 0;
         trex_sprite_y = 0;
         trex_sprite_color = 2'b00;
+        trex_duck_sprite_x = 0;
+        trex_duck_sprite_y = 0;
+        trex_duck_sprite_color = 2'b00;
 
         score_bcd = bin_to_bcd(score);
         high_score_bcd = bin_to_bcd(high_score);
@@ -501,8 +505,30 @@ module video_pattern (
         hi_x = 0;
         hi_y = 0;
 
+        // T-Rex abbassato: 59 x 25 pixel, ingrandito 2x.
+        // Il bordo sinistro rimane fisso a X=90.
+        if (dino_duck &&
+            dino_y == 11'sd312 &&
+            pixel_x >= 90 && pixel_x < 208 &&
+            pixel_y_signed >= dino_y &&
+            pixel_y_signed < (dino_y + 11'sd50)) begin
+
+            trex_duck_sprite_x = (pixel_x - 10'd90) >> 1;
+            trex_duck_sprite_y = (pixel_y_signed - dino_y) >>> 1;
+
+            trex_duck_sprite_color = trex_duck_sprite_pixel(
+                dino_run_frame,
+                trex_duck_sprite_x,
+                trex_duck_sprite_y
+            );
+
+            if (trex_duck_sprite_color == 2'b01)
+                dino_pixel = 1'b1;
+        end
+
         // T-Rex animato a terra: 44 x 48 pixel.
-        if (dino_y == 11'sd312 &&
+        if (!dino_duck &&
+            dino_y == 11'sd312 &&
             pixel_x >= 90 && pixel_x < 134 &&
             pixel_y_signed >= dino_y &&
             pixel_y_signed < (dino_y + 11'sd48)) begin
@@ -524,7 +550,8 @@ module video_pattern (
         end
 
         // T-Rex: 22 x 24, ingrandito 2x.
-        if (dino_y != 11'sd312 &&
+        if (!dino_duck &&
+            dino_y != 11'sd312 &&
             pixel_x >= 90 && pixel_x < 134 &&
             pixel_y_signed >= dino_y &&
             pixel_y_signed < (dino_y + 11'sd48)) begin
