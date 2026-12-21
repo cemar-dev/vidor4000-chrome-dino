@@ -42,6 +42,8 @@ module dino_game (
     localparam logic [13:0] PTERO_LIMIT   = 14'd8500;
     localparam logic [13:0] PTERO_OFFSET  = 14'd800;
 
+    localparam logic [10:0] SPAWN_EXTRA_MARGIN = 11'd80;
+
     logic [3:0] wing_counter;
     logic [3:0] dino_anim_counter;
     logic [2:0] score_frame_counter;
@@ -62,7 +64,7 @@ module dino_game (
     logic [9:0] cactus_fraction;
     logic [9:0] ptero_fraction;
     logic [10:0] cactus_fraction_sum;
-    logic [4:0]  terrain_step;
+    logic [4:0] terrain_step;
     logic [10:0] terrain_offset_sum;
     logic [10:0] ptero_fraction_sum;
 
@@ -77,15 +79,12 @@ module dino_game (
     logic game_start_armed;
     logic game_jump_meta, game_jump_sync, game_jump_prev;
 
-    // Sincronizzazione del comando abbassamento.
-    // game_duck e' attivo LOW.
     logic game_duck_meta;
     logic game_duck_sync;
 
     logic cactus_collision;
     logic ptero_collision;
 
-    // Hitbox del T-Rex: cambia solo durante l'abbassamento.
     logic signed [10:0] dino_hitbox_left;
     logic signed [10:0] dino_hitbox_right;
     logic signed [10:0] dino_hitbox_top;
@@ -101,10 +100,24 @@ module dino_game (
 
     logic signed [16:0] cactus_rightmost;
     logic signed [16:0] cactus_spawn_position;
+    logic signed [16:0] cactus_safe_spawn_position;
 
     logic [1:0] leftmost_index_comb;
     logic [1:0] rightmost_index_comb;
     integer i;
+
+    // Controllo sicurezza spawn pterodattilo/cactus.
+    logic ptero_spawn_clear;
+    logic cactus_respawn_due;
+
+    logic [6:0] cactus_candidate_width;
+
+    logic signed [16:0] safety_ptero_left;
+    logic signed [16:0] safety_ptero_right;
+    logic signed [16:0] safety_cactus_left;
+    logic signed [16:0] safety_cactus_right;
+    logic signed [16:0] safety_gap;
+    logic [10:0] safety_distance;
 
     // Il T-Rex puo' abbassarsi solo durante la partita,
     // quando non sta saltando e il comando e' premuto.
@@ -181,8 +194,6 @@ module dino_game (
         end
 
         // Hitbox del T-Rex.
-        // In piedi resta invariata; abbassato segue lo sprite 2x,
-        // con margine sul muso e altezza utile ridotta.
         dino_hitbox_left = 11'sd90;
         dino_hitbox_right = dino_duck ? 11'sd200 : 11'sd134;
         dino_hitbox_top = dino_duck ? 11'sd324 : dino_y;
@@ -200,8 +211,7 @@ module dino_game (
                 cactus_collision = 1'b1;
         end
 
-        // Collisione pterodattilo: le tre quote restano invariate.
-        // L'abbassamento riduce l'altezza utile e allarga la hitbox X.
+        // Collisione pterodattilo.
         ptero_collision =
             ptero_active &&
             ((ptero_x + 11'sd5) < dino_hitbox_right) &&
@@ -211,6 +221,7 @@ module dino_game (
             (dino_hitbox_bottom >
                 ($signed({1'b0, ptero_y}) + 11'sd6));
 
+        // Individua il cactus piu' a sinistra.
         leftmost_index_comb = 2'd0;
 
         if (cactus_pos[1] < cactus_pos[leftmost_index_comb])
@@ -219,6 +230,7 @@ module dino_game (
         if (cactus_pos[2] < cactus_pos[leftmost_index_comb])
             leftmost_index_comb = 2'd2;
 
+        // Individua il cactus piu' a destra.
         rightmost_index_comb =
             (leftmost_index_comb == 2'd0) ? 2'd1 : 2'd0;
 
@@ -255,6 +267,120 @@ module dino_game (
             cactus_rightmost +
             $signed({2'b00, cactus_gap_min}) +
             $signed({2'b00, cactus_gap_extra});
+
+        // Distanza minima dinamica piu' 80 pixel.
+        safety_distance = cactus_gap_min + SPAWN_EXTRA_MARGIN;
+
+        // Determina se il cactus piu' a sinistra deve essere riciclato.
+        cactus_respawn_due =
+            ($signed({cactus_pos[leftmost_index_comb][15],
+                      cactus_pos[leftmost_index_comb]}) <
+             -$signed({10'd0,
+                       cactus_width[leftmost_index_comb]}));
+
+        // Larghezza del cactus che verra' generato.
+        case (cactus_next_kind)
+            2'd1: cactus_candidate_width = 7'd25;
+            2'd2: cactus_candidate_width = 7'd49;
+            default: cactus_candidate_width = 7'd68;
+        endcase
+
+        // La nuova posizione non deve mai essere inferiore a X=640.
+        cactus_safe_spawn_position =
+            (cactus_spawn_position < 17'sd640) ?
+            17'sd640 : cactus_spawn_position;
+
+        // Se lo pterodattilo e' attivo, verifica la distanza
+        // rispetto al cactus che sta per essere riciclato.
+        if (ptero_active) begin
+            safety_ptero_left =
+                $signed({{6{ptero_x[10]}}, ptero_x});
+
+            safety_ptero_right =
+                safety_ptero_left + 17'sd46;
+
+            safety_cactus_left = cactus_safe_spawn_position;
+
+            safety_cactus_right =
+                safety_cactus_left +
+                $signed({10'd0, cactus_candidate_width});
+
+            if (safety_cactus_left >= safety_ptero_right)
+                safety_gap = safety_cactus_left - safety_ptero_right;
+            else if (safety_ptero_left >= safety_cactus_right)
+                safety_gap = safety_ptero_left - safety_cactus_right;
+            else
+                safety_gap = 17'sd0;
+
+            // Se la distanza e' insufficiente, sposta il cactus
+            // a destra dello pterodattilo con il margine richiesto.
+            if (safety_gap < $signed({6'd0, safety_distance})) begin
+                cactus_safe_spawn_position =
+                    safety_ptero_right +
+                    $signed({6'd0, safety_distance});
+
+                if (cactus_safe_spawn_position < 17'sd640)
+                    cactus_safe_spawn_position = 17'sd640;
+            end
+        end
+
+        // Controllo spawn pterodattilo.
+        // La posizione iniziale dello pterodattilo e' X=850.
+        safety_ptero_left = 17'sd850;
+        safety_ptero_right = safety_ptero_left + 17'sd46;
+
+        ptero_spawn_clear = 1'b1;
+
+        // Controlla i cactus gia' presenti.
+        // Se un cactus deve essere riciclato, viene escluso:
+        // verra' controllata la sua nuova posizione qui sotto.
+        for (integer n = 0; n < 3; n = n + 1) begin
+            if (!(cactus_respawn_due &&
+                  (n == leftmost_index_comb))) begin
+
+                safety_cactus_left =
+                    $signed({cactus_pos[n][15], cactus_pos[n]});
+
+                safety_cactus_right =
+                    safety_cactus_left +
+                    $signed({10'd0, cactus_width[n]});
+
+                if (safety_cactus_left >= safety_ptero_right)
+                    safety_gap =
+                        safety_cactus_left - safety_ptero_right;
+                else if (safety_ptero_left >= safety_cactus_right)
+                    safety_gap =
+                        safety_ptero_left - safety_cactus_right;
+                else
+                    safety_gap = 17'sd0;
+
+                if (safety_gap <
+                    $signed({6'd0, safety_distance}))
+                    ptero_spawn_clear = 1'b0;
+            end
+        end
+
+        // Controlla anche il cactus riciclato nello stesso frame.
+        if (cactus_respawn_due) begin
+            safety_cactus_left = cactus_safe_spawn_position;
+
+            safety_cactus_right =
+                safety_cactus_left +
+                $signed({10'd0, cactus_candidate_width});
+
+            if (safety_cactus_left >= safety_ptero_right)
+                safety_gap =
+                    safety_cactus_left - safety_ptero_right;
+            else if (safety_ptero_left >= safety_cactus_right)
+                safety_gap =
+                    safety_ptero_left - safety_cactus_right;
+            else
+                safety_gap = 17'sd0;
+
+            if (safety_gap <
+                $signed({6'd0, safety_distance}))
+                ptero_spawn_clear = 1'b0;
+        end
     end
 
     // Sincronizzazione degli ingressi.
@@ -451,12 +577,11 @@ module dino_game (
                     else
                         cactus_fraction <= cactus_fraction_sum[9:0];
 
-                    if ($signed({cactus_pos[leftmost_index_comb][15],
-                                 cactus_pos[leftmost_index_comb]}) <
-                        -$signed({10'd0, cactus_width[leftmost_index_comb]})) begin
-
+                    // Il riciclo avviene sempre quando necessario.
+                    // La posizione sicura e' gia' stata calcolata combinatoriamente.
+                    if (cactus_respawn_due) begin
                         cactus_pos[leftmost_index_comb] <=
-                            cactus_spawn_position[15:0];
+                            cactus_safe_spawn_position[15:0];
 
                         cactus_previous_kind <= cactus_last_kind;
                         cactus_last_kind <= cactus_next_kind;
@@ -470,7 +595,9 @@ module dino_game (
                         ptero_x <= 11'sd850;
                         ptero_fraction <= 10'd0;
 
-                        if (terrain_speed_milli >= PTERO_LIMIT) begin
+                        if ((terrain_speed_milli >= PTERO_LIMIT) &&
+                            ptero_spawn_clear) begin
+
                             ptero_active <= 1'b1;
                             ptero_speed_fast <= random_lfsr[0];
 
