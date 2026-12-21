@@ -1,4 +1,4 @@
-
+```cpp
 #include <VidorBaseMbox.h>
 #include <PS4USB.h>
 
@@ -9,6 +9,7 @@ PS4USB PS4(&usbHost);
 // Pin FPGA
 const int FPGA_START_PIN = 0;  // D0: avvio partita
 const int FPGA_JUMP_PIN  = 1;  // D1: salto
+const int FPGA_DUCK_PIN  = 2;  // D2: abbassamento T-Rex
 
 // Durata impulsi
 const unsigned long PULSE_MS = 60;
@@ -40,6 +41,13 @@ void setup() {
     // D1 normalmente HIGH
     digitalWrite(FPGA_JUMP_PIN, HIGH);
     pinMode(FPGA_JUMP_PIN, OUTPUT);
+
+    // Rilascia D2 dal controllo del PIO FPGA
+    FPGA.pinMode(FPGA_DUCK_PIN, INPUT);
+
+    // D2 normalmente HIGH
+    digitalWrite(FPGA_DUCK_PIN, HIGH);
+    pinMode(FPGA_DUCK_PIN, OUTPUT);
 
     // Inizializzazione USB Host
     if (usbHost.Init() == -1) {
@@ -85,6 +93,13 @@ void loop() {
         PS4.setLed(Blue);
     }
 
+    // Abbassamento T-Rex: D-pad verso il basso
+    if (connected && PS4.getButtonPress(DOWN)) {
+        digitalWrite(FPGA_DUCK_PIN, LOW);
+    } else {
+        digitalWrite(FPGA_DUCK_PIN, HIGH);
+    }
+
     // Fine impulso START
     if (startPulseUntil != 0 &&
         (long)(millis() - startPulseUntil) >= 0) {
@@ -109,3 +124,4 @@ void loop() {
         PS4.setLed(Green);
     }
 }
+```
