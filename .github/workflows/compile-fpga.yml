@@ -214,6 +214,34 @@ jobs:
           zip -qr "$OUTPUT/MKRVIDOR4000_template_mbox_Arduino_Library.zip" \
             "distrib/MKRVIDOR4000_template_mbox"
 
+      - name: Collect Quartus timing reports
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PROJECT="$RUNNER_TEMP/VidorBitstream/projects/MKRVIDOR4000_template_mbox"
+          OUTPUT="$GITHUB_WORKSPACE/artifacts/quartus-reports"
+
+          mkdir -p "$OUTPUT"
+
+          find "$PROJECT/build" -type f \
+            \( -name "*.sta.rpt" \
+            -o -name "*.fit.rpt" \
+            -o -name "*.map.rpt" \
+            -o -name "*.flow.rpt" \
+            -o -name "*.sdc" \) \
+            -print0 |
+          while IFS= read -r -d '' REPORT; do
+            RELATIVE_PATH="${REPORT#"$PROJECT/build/"}"
+            mkdir -p "$OUTPUT/$(dirname "$RELATIVE_PATH")"
+            cp "$REPORT" "$OUTPUT/$RELATIVE_PATH"
+            echo "Salvato: $RELATIVE_PATH"
+          done
+
+          echo "Raccolta report Quartus completata"
+
+
       - name: Upload Vidor build artifacts
         if: success()
         uses: actions/upload-artifact@v4
