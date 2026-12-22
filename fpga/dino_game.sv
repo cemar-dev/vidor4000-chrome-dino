@@ -16,6 +16,10 @@ module dino_game (
     output logic [1:0]         cactus_kind1,
     output logic [1:0]         cactus_kind2,
 
+    output logic              cactus_small0,
+    output logic              cactus_small1,
+    output logic              cactus_small2,
+
     output logic signed [10:0] ptero_x,
     output logic [9:0]         ptero_y,
     output logic              ptero_wing,
@@ -28,8 +32,13 @@ module dino_game (
 );
     localparam integer SCREEN_WIDTH = 640;
     localparam integer GROUND_Y     = 312;
-    localparam integer JUMP_SPEED   = -16;
-    localparam integer GRAVITY      = 1;
+    // Fisica del salto in sedicesimi di pixel (valori di Chrome:
+    // velocita' 10 + speed/10, gravita' 0,6).
+    localparam logic signed [14:0] JUMP_SPEED = 15'sd160;
+    localparam logic signed [14:0] GRAVITY    = 15'sd10;
+    localparam logic signed [14:0] DROP_SPEED = 15'sd80;
+    localparam logic signed [14:0] GROUND_FP  = 15'sd4992; // 312 * 16
+    localparam logic signed [14:0] MAX_JUMP_FP = 15'sd3984; // 63 px da terra
 
     localparam logic [9:0] PTERO_Y_LOW  = 10'd310;
     localparam logic [9:0] PTERO_Y_MID  = 10'd288;
@@ -44,7 +53,10 @@ module dino_game (
     logic [3:0] dino_anim_counter;
     logic [2:0] score_frame_counter;
 
-    logic signed [10:0] dino_velocity;
+    logic signed [14:0] dino_velocity;
+    logic signed [14:0] dino_y_fp;
+    logic signed [14:0] vel_now;
+    logic signed [14:0] y_next;
     logic jump_pending;
     logic is_jumping;
 
@@ -74,6 +86,10 @@ module dino_game (
     logic [1:0] cactus_last_kind;
     logic [1:0] cactus_previous_kind;
     logic [1:0] cactus_next_kind;
+    logic cactus_small [0:2];
+    // Tipo di ostacolo: 0 pterodattilo, 1 cactus piccolo, 2 grande.
+    logic [1:0] cactus_next_type;
+    logic next_small;
 
     logic game_start_meta, game_start_sync, game_start_prev;
     logic game_start_armed;
@@ -122,6 +138,9 @@ module dino_game (
     assign cactus_kind0 = cactus_kind[0];
     assign cactus_kind1 = cactus_kind[1];
     assign cactus_kind2 = cactus_kind[2];
+    assign cactus_small0 = cactus_small[0];
+    assign cactus_small1 = cactus_small[1];
+    assign cactus_small2 = cactus_small[2];
 
     always_comb begin
         terrain_speed_whole = terrain_speed_milli / 14'd1000;
@@ -172,29 +191,47 @@ module dino_game (
                 2'd2: cactus_width[n] = 7'd49;
                 default: cactus_width[n] = 7'd68;
             endcase
+
+            if (cactus_small[n])
+                cactus_width[n] = 7'd17 * cactus_kind[n];
         end
 
-        // Cactus singolo sempre; gruppi da 2 e 3 da velocita' 7.
+        // Dimensione del gruppo (1, 2 o 3).
         case (random_lfsr[2:0])
             3'd0, 3'd1, 3'd2: cactus_next_kind = 2'd1;
             3'd3, 3'd4:       cactus_next_kind = 2'd2;
             default:          cactus_next_kind = 2'd3;
         endcase
 
-        if (terrain_speed_milli < 14'd7000)
-            cactus_next_kind = 2'd1;
-        else if ((cactus_next_kind == cactus_last_kind) &&
-                 (cactus_last_kind == cactus_previous_kind))
-            cactus_next_kind =
-                (cactus_last_kind == 2'd1) ? 2'd2 : 2'd1;
+        next_small = random_lfsr[9];
 
-        // Pterodattilo: 3 probabilita' su 8, da velocita' 8,5.
+        // Pterodattilo: 3 probabilita' su 8, da velocita' 8,5,
+        // mai piu' di due di fila.
         spawn_ptero = !ptero_active &&
                       (terrain_speed_milli >= PTERO_LIMIT) &&
-                      (random_lfsr[5:3] < 3'd3);
+                      (random_lfsr[5:3] < 3'd3) &&
+                      !(cactus_last_kind == 2'd0 &&
+                        cactus_previous_kind == 2'd0);
 
-        if (spawn_ptero)
+        // Come in Chrome: mai tre cactus dello stesso tipo di fila.
+        if (cactus_last_kind == cactus_previous_kind) begin
+            if (cactus_last_kind == 2'd1)
+                next_small = 1'b0;
+            else if (cactus_last_kind == 2'd2)
+                next_small = 1'b1;
+        end
+
+        // I cactus grandi vanno in gruppo solo da velocita' 7.
+        if (!next_small && terrain_speed_milli < 14'd7000)
+            cactus_next_kind = 2'd1;
+
+        if (spawn_ptero) begin
             cactus_next_kind = 2'd0;
+            next_small = 1'b0;
+        end
+
+        cactus_next_type = spawn_ptero ? 2'd0 :
+                           (next_small ? 2'd1 : 2'd2);
 
         // Hitbox del T-Rex.
         dino_hitbox_left = 11'sd90;
@@ -210,7 +247,8 @@ module dino_game (
                 (($signed({cactus_pos[n][15], cactus_pos[n]}) +
                   $signed({10'd0, cactus_width[n]})) > dino_hitbox_left) &&
                 (dino_hitbox_top < 11'sd360) &&
-                (dino_hitbox_bottom > 11'sd310) &&
+                (dino_hitbox_bottom >
+                    (cactus_small[n] ? 11'sd325 : 11'sd310)) &&
                 (cactus_kind[n] != 2'd0))
                 cactus_collision = 1'b1;
         end
@@ -260,7 +298,10 @@ module dino_game (
             (({25'd0, cactus_width[rightmost_index_comb]} *
               {18'd0, terrain_speed_milli}) / 32'd1000)
             + ((cactus_kind[rightmost_index_comb] == 2'd0) ?
-                11'd90 : 11'd72);
+                11'd90 : 11'd72)
+            + (((spawn_ptero && random_lfsr[6]) ||
+                (cactus_kind[rightmost_index_comb] == 2'd0 &&
+                 !ptero_speed_fast)) ? 11'd90 : 11'd0);
 
         cactus_gap_random_product =
             {8'd0, cactus_gap_min} *
@@ -280,6 +321,18 @@ module dino_game (
              -$signed({10'd0,
                        cactus_width[leftmost_index_comb]}));
 
+    end
+
+    assign dino_y = dino_y_fp[14:4];
+
+    // Freccia giu' in aria: caduta veloce (3x), come in Chrome.
+    always_comb begin
+        vel_now = dino_velocity;
+        if (!game_duck_sync && dino_velocity < 15'sd16)
+            vel_now = 15'sd16;
+
+        y_next = dino_y_fp + (!game_duck_sync ?
+            (vel_now + (vel_now <<< 1)) : vel_now);
     end
 
     // Sincronizzazione degli ingressi.
@@ -322,8 +375,11 @@ module dino_game (
             cactus_pos[2] <= -16'sd200;
 
             cactus_kind[0] <= 2'd1;
+            cactus_small[0] <= 1'b0;
             cactus_kind[1] <= 2'd1;
+            cactus_small[1] <= 1'b0;
             cactus_kind[2] <= 2'd1;
+            cactus_small[2] <= 1'b0;
 
             cactus_last_kind <= 2'd0;
             cactus_previous_kind <= 2'd0;
@@ -345,8 +401,8 @@ module dino_game (
             ptero_fraction <= 10'd0;
             random_lfsr <= 16'hACE1;
 
-            dino_y <= GROUND_Y;
-            dino_velocity <= 11'sd0;
+            dino_y_fp <= GROUND_FP;
+            dino_velocity <= 15'sd0;
             jump_pending <= 1'b0;
             is_jumping <= 1'b0;
         end
@@ -373,8 +429,11 @@ module dino_game (
                     cactus_pos[2] <= -16'sd200;
 
                     cactus_kind[0] <= 2'd1;
+                    cactus_small[0] <= 1'b0;
                     cactus_kind[1] <= 2'd1;
+                    cactus_small[1] <= 1'b0;
                     cactus_kind[2] <= 2'd1;
+                    cactus_small[2] <= 1'b0;
 
                     cactus_last_kind <= 2'd0;
                     cactus_previous_kind <= 2'd0;
@@ -391,8 +450,8 @@ module dino_game (
                     cactus_fraction <= 10'd0;
                     ptero_fraction <= 10'd0;
 
-                    dino_y <= GROUND_Y;
-                    dino_velocity <= 11'sd0;
+                    dino_y_fp <= GROUND_FP;
+                    dino_velocity <= 15'sd0;
                     jump_pending <= 1'b0;
                     is_jumping <= 1'b0;
                 end
@@ -441,18 +500,26 @@ module dino_game (
                     end
 
                     if (jump_pending && !is_jumping) begin
-                        dino_velocity <= JUMP_SPEED;
+                        dino_velocity <= -(JUMP_SPEED +
+                            $signed({1'b0, terrain_speed_milli / 14'd625}));
                         is_jumping <= 1'b1;
                         jump_pending <= 1'b0;
                     end
                     else if (is_jumping) begin
-                        dino_y <= dino_y + dino_velocity;
-                        dino_velocity <= dino_velocity + GRAVITY;
-
-                        if (dino_y + dino_velocity >= GROUND_Y) begin
-                            dino_y <= GROUND_Y;
-                            dino_velocity <= 11'sd0;
+                        if (y_next >= GROUND_FP) begin
+                            dino_y_fp <= GROUND_FP;
+                            dino_velocity <= 15'sd0;
                             is_jumping <= 1'b0;
+                        end
+                        else begin
+                            dino_y_fp <= y_next;
+
+                            // Oltre l'altezza massima frena la salita.
+                            if (y_next < MAX_JUMP_FP &&
+                                vel_now < -DROP_SPEED)
+                                dino_velocity <= -DROP_SPEED;
+                            else
+                                dino_velocity <= vel_now + GRAVITY;
                         end
                     end
 
@@ -486,7 +553,8 @@ module dino_game (
                             16'sd640 : cactus_spawn_position[15:0];
                         cactus_kind[leftmost_index_comb] <= cactus_next_kind;
                         cactus_previous_kind <= cactus_last_kind;
-                        cactus_last_kind <= cactus_next_kind;
+                        cactus_last_kind <= cactus_next_type;
+                        cactus_small[leftmost_index_comb] <= next_small;
 
                         if (spawn_ptero) begin
                             ptero_speed_fast <= random_lfsr[6];
