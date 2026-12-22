@@ -24,6 +24,7 @@ module dino_game (
     output logic [9:0]         ptero_y,
     output logic              ptero_wing,
     output logic [15:0]        score,
+    output logic               night,
     output logic [15:0]        high_score,
     output logic signed [10:0] dino_y,
     output logic              dino_run_frame,
@@ -48,6 +49,13 @@ module dino_game (
     localparam logic [13:0] MAX_SPEED     = 14'd13000;
     localparam logic [13:0] PTERO_LIMIT   = 14'd8500;
     localparam logic [13:0] PTERO_OFFSET  = 14'd800;
+
+    // Notte: ogni 700 punti, per 12 secondi (720 frame).
+    localparam logic [15:0] NIGHT_SCORE  = 16'd700;
+    localparam logic [9:0]  NIGHT_FRAMES = 10'd720;
+
+    logic [9:0]  night_timer;
+    logic [15:0] night_next;
 
     logic [3:0] wing_counter;
     logic [3:0] dino_anim_counter;
@@ -132,6 +140,7 @@ module dino_game (
                     !game_duck_sync;
     end
 
+    assign night = (night_timer != 10'd0);
     assign cactus_x0 = cactus_pos[0];
     assign cactus_x1 = cactus_pos[1];
     assign cactus_x2 = cactus_pos[2];
@@ -394,6 +403,8 @@ module dino_game (
             wing_counter <= 4'd0;
             score_frame_counter <= 3'd0;
             score <= 16'd0;
+            night_timer <= 10'd0;
+            night_next <= NIGHT_SCORE;
             high_score <= 16'd0;
 
             terrain_speed_milli <= INITIAL_SPEED;
@@ -422,6 +433,8 @@ module dino_game (
                     terrain_offset <= 10'd0;
                     game_started <= 1'b1;
                     score <= 16'd0;
+                    night_timer <= 10'd0;
+                    night_next <= NIGHT_SCORE;
                     score_frame_counter <= 3'd0;
 
                     cactus_pos[0] <= -16'sd200;
@@ -467,6 +480,11 @@ module dino_game (
             };
 
             if (frame_tick && game_started && !game_over) begin
+                // L'assegnazione di un nuovo periodo, piu' sotto,
+                // ha la precedenza sul conto alla rovescia.
+                if (night_timer != 10'd0 && !game_over)
+                    night_timer <= night_timer - 10'd1;
+
                 if (clear_frames != 8'd0)
                     clear_frames <= clear_frames - 8'd1;
 
@@ -526,6 +544,11 @@ module dino_game (
                     if (score_frame_counter == 3'd5) begin
                         score_frame_counter <= 3'd0;
                         score <= score + 16'd1;
+
+                        if (score + 16'd1 == night_next) begin
+                            night_timer <= NIGHT_FRAMES;
+                            night_next <= night_next + NIGHT_SCORE;
+                        end
                     end
                     else
                         score_frame_counter <= score_frame_counter + 1'b1;
