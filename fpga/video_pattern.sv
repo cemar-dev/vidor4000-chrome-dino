@@ -16,6 +16,7 @@ module video_pattern (
     input  logic       ptero_wing,
     input  logic [15:0] score,
     input  logic [15:0] high_score,
+    input  logic       night,
     input  logic       game_started,
     input  logic       game_over,
     input  logic signed [10:0] dino_y,
@@ -150,6 +151,49 @@ module video_pattern (
             end
         end
     endfunction
+
+    // Luna a falce: 20 x 20, disegnata al doppio.
+    function automatic logic [19:0] moon_row(input logic [4:0] y);
+        begin
+            case (y)
+                5'd0: moon_row = 20'b00000000011000000000;
+                5'd1: moon_row = 20'b00000011100000000000;
+                5'd2: moon_row = 20'b00001111000000000000;
+                5'd3: moon_row = 20'b00011111000000000000;
+                5'd4: moon_row = 20'b00111110000000000000;
+                5'd5: moon_row = 20'b00111110000000000000;
+                5'd6: moon_row = 20'b01111110000000000000;
+                5'd7: moon_row = 20'b01111100000000000000;
+                5'd8: moon_row = 20'b01111110000000000000;
+                5'd9: moon_row = 20'b11111110000000000000;
+                5'd10: moon_row = 20'b11111110000000000000;
+                5'd11: moon_row = 20'b01111111000000000000;
+                5'd12: moon_row = 20'b01111111000000000000;
+                5'd13: moon_row = 20'b01111111100000000000;
+                5'd14: moon_row = 20'b00111111111000000000;
+                5'd15: moon_row = 20'b00111111111111011100;
+                5'd16: moon_row = 20'b00011111111111111000;
+                5'd17: moon_row = 20'b00001111111111110000;
+                5'd18: moon_row = 20'b00000011111111000000;
+                5'd19: moon_row = 20'b00000000011000000000;
+                default: moon_row = 20'd0;
+            endcase
+        end
+    endfunction
+
+    // Stella a croce di 5 x 5 pixel.
+    function automatic logic star(
+        input logic [9:0] x, input logic [9:0] y,
+        input logic [9:0] cx, input logic [9:0] cy);
+        star = (x == cx && y >= cy - 10'd2 && y <= cy + 10'd2) ||
+               (y == cy && x >= cx - 10'd2 && x <= cx + 10'd2);
+    endfunction
+
+    logic moon_pixel;
+    logic star_pixel;
+    logic [19:0] moon_bits;
+    logic [9:0] moon_dx;
+    logic [9:0] moon_dy;
 
     // Sagoma esterna della nuvola: 46 x 14 pixel.
     function automatic logic cloud_outer(
@@ -525,6 +569,22 @@ module video_pattern (
         score_pixel = 0;
         high_score_pixel = 0;
         start_indicator_pixel = 0;
+
+        // Luna e stelle scorrono con le nuvole.
+        moon_dx = cloud_world_x - 10'd420;
+        moon_dy = pixel_y - 10'd55;
+        moon_bits = moon_row(moon_dy[5:1]);
+        moon_pixel = 1'b0;
+
+        if (cloud_world_x >= 10'd420 && cloud_world_x < 10'd460 &&
+            pixel_y >= 10'd55 && pixel_y < 10'd95)
+            moon_pixel = moon_bits[5'd19 - moon_dx[5:1]];
+
+        star_pixel =
+            star(cloud_world_x, pixel_y, 10'd60,  10'd70) ||
+            star(cloud_world_x, pixel_y, 10'd225, 10'd50) ||
+            star(cloud_world_x, pixel_y, 10'd380, 10'd120) ||
+            star(cloud_world_x, pixel_y, 10'd590, 10'd105);
         game_over_pixel = 0;
         hi_label_pixel = 0;
 
@@ -890,6 +950,13 @@ module video_pattern (
                 blue  = 8'h53;
             end
 
+            // Di notte: luna e stelle (grigio, poi invertito).
+            if (night && (moon_pixel || star_pixel)) begin
+                red   = 8'h53;
+                green = 8'h53;
+                blue  = 8'h53;
+            end
+
             // Nuvole grigio chiaro.
             if (cloud_pixel) begin
                 red   = 8'hD8;
@@ -918,6 +985,13 @@ module video_pattern (
                 red   = 8'h53;
                 green = 8'h53;
                 blue  = 8'h53;
+            end
+
+            // Modalita' notte: inverte tutta la scena.
+            if (night) begin
+                red   = ~red;
+                green = ~green;
+                blue  = ~blue;
             end
 
             if (start_indicator_pixel) begin
