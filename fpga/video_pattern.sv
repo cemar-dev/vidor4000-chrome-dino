@@ -8,6 +8,9 @@ module video_pattern (
     input  logic [1:0] cactus_kind0,
     input  logic [1:0] cactus_kind1,
     input  logic [1:0] cactus_kind2,
+    input  logic       cactus_small0,
+    input  logic       cactus_small1,
+    input  logic       cactus_small2,
     input  logic signed [10:0] ptero_x,
     input  logic [9:0] ptero_y,
     input  logic       ptero_wing,
@@ -106,6 +109,47 @@ module video_pattern (
     `include "trex_sprite_data.svh"
     `include "trex_duck_sprite_data.svh"
     `include "cactus_sprite_data.svh"
+
+    // Cactus piccolo: 17 x 35 pixel.
+    function automatic logic small_cactus_shape(
+        input logic [4:0] x, input logic [5:0] y);
+        small_cactus_shape =
+            // Tronco con punta arrotondata.
+            (x >= 7 && x <= 9) ||
+            ((x == 6 || x == 10) && y >= 1) ||
+            // Braccio sinistro.
+            (x == 2 && y == 9) ||
+            (x >= 1 && x <= 3 && y >= 10 && y <= 20) ||
+            (x >= 2 && x <= 5 && y >= 21 && y <= 22) ||
+            (x >= 3 && x <= 5 && y == 20) ||
+            // Braccio destro.
+            (x == 14 && y == 5) ||
+            (x >= 13 && x <= 15 && y >= 6 && y <= 16) ||
+            (x >= 11 && x <= 14 && y >= 17 && y <= 18) ||
+            (x >= 11 && x <= 13 && y == 16);
+    endfunction
+
+    // Gruppo di 1, 2 o 3 cactus piccoli affiancati.
+    function automatic logic small_group(
+        input logic signed [16:0] rel,
+        input logic [1:0] count,
+        input logic [9:0] y);
+        logic [6:0] x;
+        logic [9:0] local_y;
+        begin
+            small_group = 1'b0;
+            if (rel >= 0 && rel < $signed({1'b0, 16'd17 * count}) &&
+                y >= 10'd325 && y < 10'd360) begin
+                x = rel[6:0];
+                if (x >= 7'd34)
+                    x = x - 7'd34;
+                else if (x >= 7'd17)
+                    x = x - 7'd17;
+                local_y = y - 10'd325;
+                small_group = small_cactus_shape(x[4:0], local_y[5:0]);
+            end
+        end
+    endfunction
 
     // Sagoma esterna della nuvola: 46 x 14 pixel.
     function automatic logic cloud_outer(
@@ -597,7 +641,7 @@ module video_pattern (
         end
 
         // Cactus originali Chrome Dino: tre gruppi indipendenti.
-        if (cactus_rel_x0 >= 0 &&
+        if (!cactus_small0 && cactus_rel_x0 >= 0 &&
             ((cactus_kind0 == 2'd1 && cactus_rel_x0 < 25) ||
              (cactus_kind0 == 2'd2 && cactus_rel_x0 < 49) ||
              (cactus_kind0 == 2'd3 && cactus_rel_x0 < 68)) &&
@@ -615,7 +659,7 @@ module video_pattern (
                 cactus_light_pixel = 1'b1;
         end
 
-        if (cactus_rel_x1 >= 0 &&
+        if (!cactus_small1 && cactus_rel_x1 >= 0 &&
             ((cactus_kind1 == 2'd1 && cactus_rel_x1 < 25) ||
              (cactus_kind1 == 2'd2 && cactus_rel_x1 < 49) ||
              (cactus_kind1 == 2'd3 && cactus_rel_x1 < 68)) &&
@@ -633,7 +677,7 @@ module video_pattern (
                 cactus_light_pixel = 1'b1;
         end
 
-        if (cactus_rel_x2 >= 0 &&
+        if (!cactus_small2 && cactus_rel_x2 >= 0 &&
             ((cactus_kind2 == 2'd1 && cactus_rel_x2 < 25) ||
              (cactus_kind2 == 2'd2 && cactus_rel_x2 < 49) ||
              (cactus_kind2 == 2'd3 && cactus_rel_x2 < 68)) &&
@@ -650,6 +694,14 @@ module video_pattern (
             else if (cactus_sprite_color == 2'b10)
                 cactus_light_pixel = 1'b1;
         end
+
+        if ((cactus_small0 &&
+             small_group(cactus_rel_x0, cactus_kind0, pixel_y)) ||
+            (cactus_small1 &&
+             small_group(cactus_rel_x1, cactus_kind1, pixel_y)) ||
+            (cactus_small2 &&
+             small_group(cactus_rel_x2, cactus_kind2, pixel_y)))
+            cactus_dark_pixel = 1'b1;
 
         // Pterodattilo originale Chrome Dino: 46 x 40 pixel.
         if (ptero_rel_x >= 0 &&
