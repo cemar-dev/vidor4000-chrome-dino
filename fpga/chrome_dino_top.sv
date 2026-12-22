@@ -42,6 +42,10 @@ module chrome_dino_top (
     wire [1:0] cactus_kind1;
     wire [1:0] cactus_kind2;
 
+    wire cactus_small0;
+    wire cactus_small1;
+    wire cactus_small2;
+
     wire signed [10:0] ptero_x;
     wire [9:0] ptero_y;
     wire ptero_wing;
@@ -150,6 +154,10 @@ module chrome_dino_top (
         .cactus_kind1   (cactus_kind1),
         .cactus_kind2   (cactus_kind2),
 
+        .cactus_small0  (cactus_small0),
+        .cactus_small1  (cactus_small1),
+        .cactus_small2  (cactus_small2),
+
         .ptero_x        (ptero_x),
         .ptero_y        (ptero_y),
         .ptero_wing     (ptero_wing),
@@ -175,6 +183,10 @@ module chrome_dino_top (
         .cactus_kind0   (cactus_kind0),
         .cactus_kind1   (cactus_kind1),
         .cactus_kind2   (cactus_kind2),
+
+        .cactus_small0  (cactus_small0),
+        .cactus_small1  (cactus_small1),
+        .cactus_small2  (cactus_small2),
 
         .ptero_x        (ptero_x),
         .ptero_y        (ptero_y),
