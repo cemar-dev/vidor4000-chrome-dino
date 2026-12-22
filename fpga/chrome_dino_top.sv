@@ -64,6 +64,7 @@ module chrome_dino_top (
 
     wire [15:0] score;
     wire [15:0] high_score;
+    wire        night;
 
     wire game_started;
     wire game_over;
@@ -164,6 +165,7 @@ module chrome_dino_top (
 
         .score          (score),
         .high_score     (high_score),
+        .night          (night),
 
         .dino_y         (dino_y),
         .dino_run_frame (dino_run_frame),
@@ -194,6 +196,7 @@ module chrome_dino_top (
 
         .score          (score),
         .high_score     (high_score),
+        .night          (night),
 
         .game_started   (game_started),
         .game_over      (game_over),
