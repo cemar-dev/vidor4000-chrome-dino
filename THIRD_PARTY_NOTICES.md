@@ -1,8 +1,8 @@
-# Materiali di terze parti
+# Third-party notices
 
-## Chromium (sprite del Dino Game)
+## Chromium (Dino Game sprites)
 
-Gli sprite in `fpga/` estratti o derivati dal Dino Game di Chromium (tra cui T-Rex, cactus grandi e pterodattilo) restano soggetti alla seguente licenza.
+The sprites in `fpga/` that were extracted or derived from the Chromium Dino Game (including the T-Rex, large cacti and pterodactyl) remain subject to the following license.
 
 ```text
 // Copyright 2015 The Chromium Authors
@@ -36,8 +36,8 @@ Gli sprite in `fpga/` estratti o derivati dal Dino Game di Chromium (tra cui T-R
 
 ## VidorBitstream
 
-La compilazione usa [VidorBitstream](https://github.com/cemar-dev/VidorBitstream), soggetto alle proprie condizioni di licenza.
+The build uses [VidorBitstream](https://github.com/cemar-dev/VidorBitstream), which is subject to its own license terms.
 
-## Intel Quartus Prime e IP
+## Intel Quartus Prime and IP
 
-Quartus Prime e i blocchi IP Intel usati nel progetto (`altpll`, `altlvds_tx`) sono soggetti alle licenze Intel e non sono coperti dalla GPL di questo repository.
+Quartus Prime and the Intel IP blocks used in this project (`altpll`, `altlvds_tx`) are subject to Intel licenses and are not covered by the GPL of this repository.
